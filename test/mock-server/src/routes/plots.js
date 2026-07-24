@@ -55,6 +55,7 @@ router.get('/:plotId/credit-estimate', requireSession, async (req, res) => {
     waterMgmtKey: plot.baselineWaterMgmt,
     preSeasonWaterKey: plot.baselinePreSeasonWater,
     organicMaterialKey: plot.baselineOrganicMaterial,
+    roaKgPerRai: plot.fertilizerAmountKgPerRai ?? 0,
   })
   res.json({ data: { plotId: plot.id, areaRai: plot.areaRai, ...estimate } })
 })

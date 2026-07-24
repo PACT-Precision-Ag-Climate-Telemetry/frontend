@@ -21,10 +21,13 @@ export function computeSfo(organicMaterialKey, roaKgPerRai = 0) {
   return Math.pow(1 + roaKgPerRai * 0.00625 * cfoa, 0.59)
 }
 
-export function computeCreditEstimate({ areaRai, waterMgmtKey, preSeasonWaterKey, organicMaterialKey }) {
+export function computeCreditEstimate({ areaRai, waterMgmtKey, preSeasonWaterKey, organicMaterialKey, roaKgPerRai = 0 }) {
   const sfw = SFW[waterMgmtKey] ?? SFW.continuous_flooding
   const sfp = SFP[preSeasonWaterKey] ?? SFP.no_flood_lt_180d_or_short
-  const sfo = computeSfo(organicMaterialKey)
+  // roaKgPerRai (organic material application rate) is passed through from the caller —
+  // the mock schema has no dedicated field for this, so callers reuse
+  // plot.fertilizerAmountKgPerRai as a proxy. Known simplification, not a hidden bug.
+  const sfo = computeSfo(organicMaterialKey, roaKgPerRai)
   const seasonDays = 120
   const efCh4 = EC_B * sfw * sfp * sfo // kgCH4/rai/day
   const totalCh4Kg = efCh4 * areaRai * seasonDays
