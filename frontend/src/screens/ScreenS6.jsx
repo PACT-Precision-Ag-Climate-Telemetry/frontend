@@ -1,0 +1,392 @@
+import { useState } from 'react'
+import BottomNav from '../components/ui/BottomNav.jsx'
+
+// โครงหน้าจอเปล่า — ข้อมูลทั้งหมดเป็น placeholder คงที่เพื่อดู layout เท่านั้น
+// ของจริงทั้งหมด (threshold, สี, label, การคำนวณเครดิต) ต้องมาจาก backend response
+// ห้าม hardcode ตอน implement จริง — ดู CLAUDE.md
+const PLACEHOLDER_DASHBOARD = {
+  plot_id: 1,
+  plot_name: 'แปลงนาของสมชาย',
+  area_rai: 15,
+  rice_variety: 'กข43',
+  total_credit_tco2e: 4.08,
+  awd: {
+    current_phase: 'drying',
+    water_level_cm: -8.5,
+    distance_to_awd_threshold_cm: 6.5,
+    status_label: 'กำลังแห้ง รอถึงเกณฑ์ AWD',
+    status_color: 'yellow',
+    water_level_data_quality: 'confirmed',
+    thresholds_cm: { flood_max: 5, soil_surface: 0, awd_target: -15, critical_dry: -20 },
+  },
+  gas: {
+    co2_ppm: 412,
+    ch4_ppm: 2.4,
+    is_supplementary_only: true,
+    disclaimer: 'ข้อมูลตรวจวัดเสริมเพื่อติดตามผล ไม่ใช่ค่าที่ใช้คำนวณคาร์บอนเครดิตอย่างเป็นทางการ',
+  },
+  soil: { moisture_pct: 68, status: 'normal' },
+  chart_water_7d: [
+    { label: '07-17', value: 3.2 },
+    { label: '07-18', value: -2.1 },
+    { label: '07-19', value: -8.5 },
+    { label: '07-20', value: -12.0 },
+  ],
+  chart_gas_7d: [
+    { label: '07-17', value: 2.4 },
+    { label: '07-18', value: 2.1 },
+    { label: '07-19', value: 1.8 },
+    { label: '07-20', value: 1.5 },
+  ],
+  alerts: [],
+}
+
+const PLACEHOLDER_AWD_CYCLES = [
+  { id: 1, cycle_number: 1, phase: 'drying', start_time: '2026-07-12T00:00:00Z', end_time: '2026-07-19T00:00:00Z', water_management_category: 'multiple_drainage_awd', sf_w_applied: 0.55, status: 'completed' },
+  { id: 2, cycle_number: 2, phase: 'wetting', start_time: '2026-07-20T00:00:00Z', end_time: null, water_management_category: null, sf_w_applied: null, status: 'active', data_quality_coverage_pct: 12 },
+]
+
+const WATER_CATEGORY_LABELS = {
+  multiple_drainage_awd: 'เปียกสลับแห้ง (หลายครั้ง)',
+  single_drainage_awd: 'เปียกสลับแห้ง (ครั้งเดียว)',
+  continuous_flooding: 'น้ำขังตลอด',
+}
+
+const statusColorMap = { green: '#1a7a45', yellow: '#f59e0b', orange: '#e65100', red: '#c0392b', gray: '#707973' }
+const statusBgMap = { green: '#e2f5eb', yellow: '#fff3cd', orange: '#fff3e0', red: '#ffebee', gray: '#f0f0f0' }
+
+export default function ScreenS6({ showToast }) {
+  const d = PLACEHOLDER_DASHBOARD
+  const awdCycles = PLACEHOLDER_AWD_CYCLES
+  const thresholds = d.awd.thresholds_cm
+  const statusColor = statusColorMap[d.awd.status_color] || '#707973'
+  const statusBg = statusBgMap[d.awd.status_color] || '#f0f0f0'
+
+  return (
+    <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+      <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="text-[19px] font-extrabold text-primary">AgriCarbon</div>
+        <div className="flex items-center gap-1.5 bg-primary-light rounded-[20px] px-3 py-1">
+          <span className="live-dot" />
+          <span className="text-xs font-extrabold text-primary">LIVE</span>
+        </div>
+        <div className="text-[11px] text-on-surf-var font-semibold">AGC-{String(d.plot_id).padStart(4, '0')}</div>
+      </div>
+
+      <div className="scroll-area">
+        <div className="px-3.5 pb-4">
+          <CreditCard credit={d.total_credit_tco2e} area={d.area_rai} />
+          <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5">SENSOR</div>
+          <AwdCard awd={d.awd} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusColor} />
+          <SensorGrid gas={d.gas} soil={d.soil} />
+          <ChartSection title="CH₄ — 7 วันที่ผ่านมา" data={d.chart_gas_7d} maxV={Math.max(...d.chart_gas_7d.map(p => p.value), 1)} color="#2d6a4f" />
+          <ChartSection
+            title="ระดับน้ำ — 7 วันที่ผ่านมา"
+            data={d.chart_water_7d}
+            maxV={Math.max(...d.chart_water_7d.map(p => Math.abs(p.value)), 1)}
+            color="#0ea5e9"
+            showThresholdLines={true}
+            thresholds={thresholds}
+          />
+          <AwdCycleHistory cycles={awdCycles} />
+          {d.alerts.length > 0 && <AlertsList alerts={d.alerts} />}
+        </div>
+      </div>
+
+      <BottomNav active="dashboard" />
+    </div>
+  )
+}
+
+function CreditCard({ credit, area }) {
+  const baht = Math.round(credit * 500)
+  return (
+    <div className="rounded-3xl p-5 my-3.5 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
+      <div className="text-[11px] font-extrabold text-white/70 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
+      <div className="text-[44px] font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
+      <div className="text-sm text-white/80 mb-3.5">tCO₂e</div>
+      <div className="h-px bg-white/15 mb-3.5" />
+      <div className="flex justify-between">
+        <div className="text-center">
+          <div className="text-[18px] font-extrabold text-sec-cont">{baht.toLocaleString()}</div>
+          <div className="text-[10px] text-white/60 mt-0.5">บาท</div>
+        </div>
+        <div className="w-px bg-white/15" />
+        <div className="text-center">
+          <div className="text-[18px] font-extrabold text-white">{area}</div>
+          <div className="text-[10px] text-white/60 mt-0.5">ไร่</div>
+        </div>
+        <div className="w-px bg-white/15" />
+        <div className="text-center">
+          <div className="text-[18px] font-extrabold text-on-primary-cont">Premium T-VER</div>
+          <div className="text-[10px] text-white/60 mt-0.5">มาตรฐาน</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function AwdCard({ awd, thresholds, statusColor, statusBg, statusBorder }) {
+  const wl = awd.water_level_cm
+  const { flood_max, soil_surface, awd_target, critical_dry } = thresholds
+  const rangeMin = critical_dry
+  const rangeMax = flood_max
+  const rangeSpan = rangeMax - rangeMin
+
+  const pct = Math.max(0, Math.min(100, ((rangeMax - wl) / rangeSpan) * 100))
+  const marker0Pct = Math.max(0, Math.min(100, ((rangeMax - soil_surface) / rangeSpan) * 100))
+  const markerAwdPct = Math.max(0, Math.min(100, ((rangeMax - awd_target) / rangeSpan) * 100))
+
+  return (
+    <div className="rounded-3xl p-5 mb-2.5" style={{ background: statusBg, border: `2px solid ${statusBorder}`, boxShadow: `0 4px 20px ${statusBorder}20` }}>
+      <div className="flex justify-between items-start mb-3.5">
+        <div>
+          <div className="text-[11px] font-extrabold tracking-[0.06em] mb-1" style={{ color: statusColor }}>ระดับน้ำ AWD</div>
+          <div className="flex items-baseline gap-1.5">
+            <div className="text-[52px] font-extrabold text-primary leading-none">{wl.toFixed(1)}</div>
+            <div className="text-[18px] font-bold text-on-surf-var">ซม.</div>
+          </div>
+          {awd.distance_to_awd_threshold_cm != null && (
+            <div className="text-[10px] text-on-surf-var mt-1">
+              อีก {awd.distance_to_awd_threshold_cm.toFixed(1)} ซม. ถึงเกณฑ์ AWD
+            </div>
+          )}
+        </div>
+        <div className="rounded-2xl px-4 py-1.5 mt-1" style={{ backgroundColor: statusColor }}>
+          <div className="text-[13px] font-extrabold text-white">{awd.status_label}</div>
+        </div>
+      </div>
+      <div className="flex justify-between text-[10px] font-semibold text-on-surf-var mb-1.5">
+        <span>+{rangeMax} ซม.</span>
+        <span className="opacity-50">— ระดับน้ำ —</span>
+        <span>{rangeMin} ซม.</span>
+      </div>
+      <div className="relative h-2.5 bg-surf-var rounded-[5px]">
+        <div
+          className="absolute h-full"
+          style={{ left: `${marker0Pct}%`, transform: 'translateX(-50%)', width: '2px', backgroundColor: '#707973', opacity: 0.6 }}
+          title="ผิวดิน"
+        />
+        <div
+          className="absolute h-full"
+          style={{ left: `${markerAwdPct}%`, transform: 'translateX(-50%)', width: '2px', backgroundColor: '#c0392b', opacity: 0.7 }}
+          title="เกณฑ์ AWD"
+        />
+        <div
+          className="absolute h-full rounded-[3px]"
+          style={{ left: `${pct}%`, transform: 'translateX(-50%)', width: '4px', backgroundColor: statusColor, boxShadow: `0 0 0 3px white` }}
+        />
+      </div>
+      <div className="flex justify-between text-[9px] font-semibold mt-1.5">
+        <span style={{ color: '#707973' }}>│ ผิวดิน (0)</span>
+        <span style={{ color: '#c0392b' }}>│ เกณฑ์ AWD ({awd_target})</span>
+      </div>
+      {awd.water_level_data_quality === 'unconfirmed' && (
+        <div className="text-[10px] text-on-surf-var mt-2 flex items-center gap-1">
+          <span>⚠</span>
+          <span>ข้อมูลระดับน้ำยังไม่ยืนยัน</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SensorGrid({ gas, soil }) {
+  const supplementary = gas?.is_supplementary_only === true
+  const sensors = [
+    {
+      label: 'มีเทน CH₄',
+      value: gas.ch4_ppm?.toFixed(1) || '0',
+      unit: 'ppm',
+      barColor: '#f59e0b',
+      barPct: Math.min(100, (gas.ch4_ppm || 0) * 10),
+      status: 'ปกติ',
+      statusColor: '#f59e0b',
+      supplementary,
+    },
+    {
+      label: 'CO₂',
+      value: gas.co2_ppm?.toFixed(0) || '0',
+      unit: 'ppm',
+      barColor: '#0f5238',
+      barPct: Math.min(100, ((gas.co2_ppm || 420) - 380) / 3),
+      status: 'ปกติ',
+      statusColor: '#1a7a45',
+      supplementary,
+    },
+    {
+      label: 'ความชื้น',
+      value: soil.moisture_pct?.toFixed(0) || '0',
+      unit: '%VWC',
+      barColor: '#2d6a4f',
+      barPct: soil.moisture_pct || 50,
+      status: soil.status === 'normal' ? 'ปกติ' : 'เตือน',
+      statusColor: soil.status === 'normal' ? '#1a7a45' : '#e65100',
+      supplementary: false,
+    },
+  ]
+  return (
+    <div className="grid grid-cols-3 gap-2.5 mb-2.5">
+      {sensors.map((s) => (
+        <div key={s.label} className="bg-white rounded-[20px] p-3.5 relative" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
+          {s.supplementary && (
+            <div
+              className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-warn-bg border border-warn-border flex items-center justify-center text-[8px] font-bold text-[#e65100] cursor-help"
+              title={gas?.disclaimer || 'ข้อมูลเสริม ไม่ใช่ค่าที่ใช้คำนวณเครดิต'}
+            >
+              ⓘ
+            </div>
+          )}
+          <div className="text-[10px] font-bold text-on-surf-var mb-1">{s.label}</div>
+          <div className="text-[26px] font-extrabold text-on-surface leading-none">{s.value}</div>
+          <div className="text-[10px] text-on-surf-var mb-1.5">{s.unit}</div>
+          <div className="h-[5px] bg-surf-var rounded-[3px] overflow-hidden">
+            <div className="h-full rounded-[3px]" style={{ width: `${s.barPct}%`, background: s.barColor }} />
+          </div>
+          <div className="text-[10px] font-bold mt-1" style={{ color: s.statusColor }}>{s.status}</div>
+          {s.supplementary && (
+            <div className="text-[8px] text-[#e65100] font-bold mt-0.5 leading-tight">
+              ข้อมูลเสริม
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds }) {
+  const maxH = 72
+  const absMax = maxV || 1
+
+  let marker0Top = null
+  let markerAwdTop = null
+  if (showThresholdLines && thresholds) {
+    const hasNegative = data.some(d => d.value < 0)
+    if (hasNegative) {
+      marker0Top = maxH / 2
+      markerAwdTop = maxH / 2 + (Math.abs(thresholds.awd_target) / absMax) * (maxH / 2)
+    }
+  }
+
+  return (
+    <>
+      <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1">{title}</div>
+      <div className="bg-white rounded-[20px] p-4 pb-2.5 mb-2.5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
+        <div className="relative">
+          {showThresholdLines && marker0Top != null && (
+            <div
+              className="absolute left-0 right-0 border-t border-dashed border-[#707973] opacity-50 pointer-events-none"
+              style={{ top: `${marker0Top}px` }}
+            >
+              <span className="absolute -top-3.5 right-0 text-[8px] text-[#707973] font-bold bg-white px-1">ผิวดิน</span>
+            </div>
+          )}
+          {showThresholdLines && markerAwdTop != null && (
+            <div
+              className="absolute left-0 right-0 border-t border-dashed border-[#c0392b] opacity-60 pointer-events-none"
+              style={{ top: `${markerAwdTop}px` }}
+            >
+              <span className="absolute -top-3.5 right-0 text-[8px] text-[#c0392b] font-bold bg-white px-1">เกณฑ์ AWD</span>
+            </div>
+          )}
+          <div className="flex items-end h-[72px] gap-[3px] border-b-[1.5px] border-surf-var">
+            {data.map((d, i) => {
+              const h = Math.max(4, Math.round((Math.abs(d.value) / absMax) * maxH))
+              const isNegative = d.value < 0
+              return (
+                <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                  <div className="text-[9px] font-bold text-on-surf-var">{typeof d.value === 'number' ? d.value.toFixed(1) : d.value}</div>
+                  <div className="w-full rounded-t-md" style={{ height: `${h}px`, background: isNegative ? '#ef4444' : color }} />
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        <div className="flex gap-[3px] mt-1">
+          {data.map((d, i) => (
+            <div key={i} className="flex-1 text-center text-[10px] font-semibold text-on-surf-var">{d.label}</div>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function AwdCycleHistory({ cycles }) {
+  const [expanded, setExpanded] = useState(false)
+
+  if (!cycles || cycles.length === 0) return null
+
+  const formatDate = (iso) => {
+    if (!iso) return 'ปัจจุบัน'
+    const d = new Date(iso)
+    return d.toLocaleDateString('th', { day: 'numeric', month: 'short' })
+  }
+
+  return (
+    <>
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-1 bg-white rounded-[14px] px-4 py-2.5"
+        style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
+      >
+        <span>ประวัติรอบ AWD</span>
+        <span className="text-on-surf-var">{expanded ? '▲' : '▼'}</span>
+      </button>
+
+      {expanded && (
+        <div className="bg-white rounded-[20px] p-4 mb-2.5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
+          {cycles.map((cycle) => {
+            const isCompleted = cycle.status === 'completed'
+            const categoryLabel = cycle.water_management_category
+              ? WATER_CATEGORY_LABELS[cycle.water_management_category] || cycle.water_management_category
+              : 'กำลังดำเนินการ'
+            const badgeColor = isCompleted && cycle.sf_w_applied != null ? '#1a7a45' : '#707973'
+            const badgeBg = isCompleted && cycle.sf_w_applied != null ? '#d4f0e0' : '#f0f0f0'
+
+            return (
+              <div key={cycle.id} className="py-2.5 border-b border-surf-var last:border-b-0">
+                <div className="flex items-center justify-between mb-1">
+                  <div className="text-sm font-extrabold text-on-surface">
+                    รอบที่ {cycle.cycle_number} · {formatDate(cycle.start_time)} - {formatDate(cycle.end_time)}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="text-xs text-on-surf-var">
+                    {categoryLabel}
+                    {cycle.sf_w_applied != null && ` · SFw ${cycle.sf_w_applied}`}
+                    {cycle.data_quality_coverage_pct != null && ` · ข้อมูลไม่ยืนยัน ${cycle.data_quality_coverage_pct}%`}
+                  </div>
+                  <div
+                    className="rounded-xl px-2 py-0.5 text-[10px] font-extrabold flex items-center gap-1"
+                    style={{ background: badgeBg, color: badgeColor }}
+                  >
+                    {!isCompleted && <span>⚠</span>}
+                    {isCompleted ? 'ยืนยันแล้ว' : 'รอข้อมูล'}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </>
+  )
+}
+
+function AlertsList({ alerts }) {
+  if (!alerts || alerts.length === 0) return null
+  return (
+    <>
+      <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1">การแจ้งเตือน</div>
+      {alerts.map((a) => (
+        <div key={a.id} className="bg-white rounded-[14px] p-3 mb-2 flex items-center gap-3" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
+          <div className="w-2 h-2 rounded-full shrink-0" style={{ background: a.severity === 'critical' ? '#e65100' : '#f59e0b' }} />
+          <div className="flex-1 text-xs text-on-surf-var">{a.message}</div>
+          <div className="text-[10px] text-on-surf-var">{new Date(a.created_at).toLocaleDateString('th')}</div>
+        </div>
+      ))}
+    </>
+  )
+}
