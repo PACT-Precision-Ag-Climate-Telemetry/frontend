@@ -1,0 +1,59 @@
+import { prisma } from './db.js'
+
+async function main() {
+  // NOTE(deviation from task-2-brief.md Step 4): the brief's create block omits `id`, but the
+  // Better-Auth-generated User model has `id String @id` with no default (Better Auth normally
+  // assigns ids itself via its own API, not via direct prisma.user.create()). Supplying an
+  // explicit demo id here, consistent with the device-demo-0001 / userdevice-demo-0001 pattern.
+  const user = await prisma.user.upsert({
+    where: { email: 'somchai@example.com' },
+    update: {},
+    create: {
+      id: 'user-demo-0001',
+      email: 'somchai@example.com',
+      name: 'สมชาย ใจดี',
+      emailVerified: true,
+    },
+  })
+
+  const device = await prisma.device.upsert({
+    where: { id: 'device-demo-0001' },
+    update: {},
+    create: {
+      id: 'device-demo-0001',
+      modelName: 'ESP32-S3-SIM7670G-4G',
+      version: '1.0.0',
+      latitude: 13.7278,
+      longitude: 100.7773,
+      mcc: 520,
+      mnc: 3,
+      sensorOffsetCm: 15.0,
+    },
+  })
+
+  await prisma.userDevice.upsert({
+    where: { id: 'userdevice-demo-0001' },
+    update: {},
+    create: { id: 'userdevice-demo-0001', userId: user.id, deviceId: device.id },
+  })
+
+  const now = Date.now()
+  for (let i = 0; i < 20; i++) {
+    await prisma.telemetry.create({
+      data: {
+        deviceId: device.id,
+        carbonDioxideLevel: 400 + Math.random() * 30,
+        methaneLevel: 1.5 + Math.random() * 2,
+        waterLevel: 5 + Math.random() * 25, // raw distance, cm
+        soilMoistureLevel: 55 + Math.random() * 20,
+        batteryLevel: 80 - i * 0.5,
+        batteryVoltage: 3.9,
+        createdAt: new Date(now - (20 - i) * 3600_000),
+      },
+    })
+  }
+
+  console.log('Seeded:', { userId: user.id, deviceId: device.id })
+}
+
+main().finally(() => prisma.$disconnect())

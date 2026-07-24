@@ -24,6 +24,8 @@ model User {
   banReason  String?
   banExpires DateTime?
 
+  userDevices UserDevice[]
+
   @@unique([email])
   @@map("user")
 }
@@ -76,4 +78,49 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Device {
+  id             String        @id @default(cuid())
+  modelName      String
+  version        String
+  latitude       Float
+  longitude      Float
+  mcc            Int
+  mnc            Int
+  sensorOffsetCm Float         @default(15.0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  telemetry      Telemetry[]
+  userDevices    UserDevice[]
+  // NOTE(deviation from task-2-brief.md Step 1): brief includes `plot Plot?` here, but the
+  // Plot model does not exist until Task 3. Prisma schema validation fails on a forward
+  // reference to an undefined model (P1012), so this field is omitted here.
+  // Task 3 must add both the Plot model AND this back-relation field together.
+}
+
+model UserDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  deviceId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+  device    Device   @relation(fields: [deviceId], references: [id])
+}
+
+model Telemetry {
+  id                  String   @id @default(cuid())
+  deviceId            String
+  carbonDioxideLevel  Float?
+  methaneLevel        Float?
+  waterLevel          Float
+  soilMoistureLevel   Float?
+  batteryLevel        Float?
+  batteryVoltage      Float?
+  status              String   @default("[1]")
+  methaneRaw          Float?
+  soilMoistureRaw     Float?
+  createdAt           DateTime @default(now())
+  device              Device   @relation(fields: [deviceId], references: [id])
 }
