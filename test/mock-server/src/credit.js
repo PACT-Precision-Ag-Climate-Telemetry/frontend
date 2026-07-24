@@ -1,0 +1,39 @@
+export const SFW = { continuous_flooding: 1.00, single_drainage: 0.71, multiple_drainage: 0.55 }
+export const SFP = {
+  flood_gt_30d: 2.41,
+  no_flood_lt_180d_or_short: 1.00,
+  no_flood_gt_180d: 0.89,
+  no_flood_gt_365d_or_rotation: 0.59,
+}
+export const CFOA = {
+  none: 0,
+  plow_under_lt_30d: 1.00,
+  plow_under_gt_30d: 0.19,
+  green_manure: 0.45,
+  farm_manure: 0.21,
+  compost: 0.17,
+}
+export const EC_B = 0.1952 // kgCH4/rai/day
+
+export function computeSfo(organicMaterialKey, roaKgPerRai = 0) {
+  const cfoa = CFOA[organicMaterialKey] ?? 0
+  if (cfoa === 0) return 1
+  return Math.pow(1 + roaKgPerRai * 0.00625 * cfoa, 0.59)
+}
+
+export function computeCreditEstimate({ areaRai, waterMgmtKey, preSeasonWaterKey, organicMaterialKey }) {
+  const sfw = SFW[waterMgmtKey] ?? SFW.continuous_flooding
+  const sfp = SFP[preSeasonWaterKey] ?? SFP.no_flood_lt_180d_or_short
+  const sfo = computeSfo(organicMaterialKey)
+  const seasonDays = 120
+  const efCh4 = EC_B * sfw * sfp * sfo // kgCH4/rai/day
+  const totalCh4Kg = efCh4 * areaRai * seasonDays
+  const GWP_CH4 = 27 // IPCC AR6 default; teammate/我们 must confirm the อบก.-announced value later
+  const tco2ePerSeason = (totalCh4Kg * GWP_CH4) / 1000
+  return {
+    estimatedTco2ePerYear: Number((tco2ePerSeason * 2).toFixed(2)),
+    estimatedTco2ePerSeason: Number(tco2ePerSeason.toFixed(2)),
+    carbonCreditsPerSeason: Number((tco2ePerSeason * 0.85).toFixed(2)),
+    details: { waterManagementCategory: waterMgmtKey, sfw, sfp, sfo: Number(sfo.toFixed(2)) },
+  }
+}

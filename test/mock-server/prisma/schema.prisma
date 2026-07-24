@@ -93,10 +93,7 @@ model Device {
   updatedAt      DateTime      @updatedAt
   telemetry      Telemetry[]
   userDevices    UserDevice[]
-  // NOTE(deviation from task-2-brief.md Step 1): brief includes `plot Plot?` here, but the
-  // Plot model does not exist until Task 3. Prisma schema validation fails on a forward
-  // reference to an undefined model (P1012), so this field is omitted here.
-  // Task 3 must add both the Plot model AND this back-relation field together.
+  plot           Plot?
 }
 
 model UserDevice {
@@ -123,4 +120,37 @@ model Telemetry {
   soilMoistureRaw     Float?
   createdAt           DateTime @default(now())
   device              Device   @relation(fields: [deviceId], references: [id])
+}
+
+model Plot {
+  id                       String    @id @default(cuid())
+  farmerUserId             String
+  deviceId                 String?   @unique
+  plotName                 String
+  areaRai                  Float
+  riceVariety              String
+  plantingMethod           String
+  waterSource              String
+  strawManagement          String?
+  fertilizerType           String?
+  fertilizerAmountKgPerRai Float?
+  baselineWaterMgmt        String
+  baselinePreSeasonWater   String
+  baselineOrganicMaterial  String
+  status                   String    @default("pending")
+  createdAt                DateTime  @default(now())
+  device                   Device?   @relation(fields: [deviceId], references: [id])
+  seasons                  Season[]
+}
+
+model Season {
+  id                   String   @id @default(cuid())
+  plotId               String
+  seasonName           String
+  seedDate             DateTime @default(now())
+  status               String   @default("active")
+  currentAwdPhase      String   @default("wetting")
+  currentWaterLevelCm  Float    @default(0)
+  createdAt            DateTime @default(now())
+  plot                 Plot     @relation(fields: [plotId], references: [id])
 }
