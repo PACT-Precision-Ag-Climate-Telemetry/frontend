@@ -37,6 +37,26 @@ async function main() {
     create: { id: 'userdevice-demo-0001', userId: user.id, deviceId: device.id },
   })
 
+  // Second device, intentionally left with NO UserDevice link — a genuinely "unclaimed" device
+  // for a fresh registrant to self-claim via POST /:plotId/confirm (see the devices.js visibility
+  // fix + confirm auto-claim fix from task-19's cross-task follow-up). device-demo-0001's link to
+  // user-demo-0001 above is left untouched since seeded telemetry/dashboard-testing data depends
+  // on that pairing.
+  const device2 = await prisma.device.upsert({
+    where: { id: 'device-demo-0002' },
+    update: {},
+    create: {
+      id: 'device-demo-0002',
+      modelName: 'ESP32-S3-SIM7670G-4G',
+      version: '1.0.0',
+      latitude: 13.7381,
+      longitude: 100.5231,
+      mcc: 520,
+      mnc: 3,
+      sensorOffsetCm: 15.0,
+    },
+  })
+
   const now = Date.now()
   for (let i = 0; i < 20; i++) {
     await prisma.telemetry.create({
@@ -59,7 +79,7 @@ async function main() {
     create: { id: 'admin-demo-0001', email: 'admin@example.com', name: 'แอดมิน ระบบ', emailVerified: true, role: 'admin' },
   })
 
-  console.log('Seeded:', { userId: user.id, deviceId: device.id })
+  console.log('Seeded:', { userId: user.id, deviceId: device.id, unclaimedDeviceId: device2.id })
 }
 
 main().finally(() => prisma.$disconnect())
