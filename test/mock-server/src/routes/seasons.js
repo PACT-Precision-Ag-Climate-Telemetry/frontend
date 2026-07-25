@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { requireSession } from './_auth.js'
+import { finalizeSeason } from '../seasonCredit.js'
 
 const router = Router()
 
@@ -36,6 +37,11 @@ router.post('/:seasonId/milestones/record', requireSession, async (req, res) => 
       waterLevelCm,
     },
   })
+
+  if (req.body.milestoneType === 'harvest' && plot) {
+    await finalizeSeason(plot, season)
+  }
+
   res.status(201).json({ data: milestone })
 })
 
