@@ -20,7 +20,7 @@ const initialState = {
   straw: 'plow_under',
   fert: 'yes',
   fertQty: '',
-  fertilizerChemicalKgPerRai: '',
+  fertilizerChemicalRange: '',
   plantMonth: 'พฤษภาคม',
 }
 

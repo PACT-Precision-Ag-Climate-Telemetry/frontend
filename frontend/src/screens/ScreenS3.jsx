@@ -22,6 +22,7 @@ export default function ScreenS3({ showToast }) {
 
   const handleSelect = (val) => {
     if (sheet === 'fertQty') update('fertQty', val)
+    if (sheet === 'fertilizerChemical') update('fertilizerChemicalRange', val)
     if (sheet === 'plantMonth') update('plantMonth', val)
     showToast(`เลือก ${val}`)
     setSheet(null)
@@ -75,13 +76,11 @@ export default function ScreenS3({ showToast }) {
 
           <div className="card">
             <div className="card-head">ปุ๋ยเคมีไนโตรเจนที่ใช้ในฤดูนี้</div>
-            <div className="field" style={{ marginBottom: 0 }}>
-              <label>ปริมาณ (กก./ไร่)</label>
-              <input className="input-base" type="number" inputMode="numeric"
-                value={state.fertilizerChemicalKgPerRai}
-                onChange={(e) => update('fertilizerChemicalKgPerRai', e.target.value)}
-                placeholder="0" />
-            </div>
+            <DropdownTrigger
+              value={state.fertilizerChemicalRange}
+              placeholder="เลือกปริมาณ"
+              onClick={() => setSheet('fertilizerChemical')}
+            />
           </div>
 
           <div className="card" style={{ marginBottom: 0 }}>
@@ -100,7 +99,12 @@ export default function ScreenS3({ showToast }) {
         open={!!sheet}
         title={sheet ? SHEET_DATA[sheet]?.title : ''}
         items={sheet ? SHEET_DATA[sheet]?.items : []}
-        selectedValue={sheet === 'fertQty' ? state.fertQty : sheet === 'plantMonth' ? state.plantMonth : ''}
+        selectedValue={
+          sheet === 'fertQty' ? state.fertQty
+          : sheet === 'fertilizerChemical' ? state.fertilizerChemicalRange
+          : sheet === 'plantMonth' ? state.plantMonth
+          : ''
+        }
         onSelect={handleSelect}
         onClose={() => setSheet(null)}
       />
