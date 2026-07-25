@@ -24,13 +24,18 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let cancelled = false
     async function init() {
-      const { data } = await authClient.getSession()
-      if (cancelled) return
-      if (data?.user) {
-        setUser(data.user)
-        await refreshPlots()
+      try {
+        const { data } = await authClient.getSession()
+        if (cancelled) return
+        if (data?.user) {
+          setUser(data.user)
+          await refreshPlots()
+        }
+      } catch {
+        // session restore failed (network/backend unreachable) — treat as logged out
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-      setLoading(false)
     }
     init()
     return () => { cancelled = true }
