@@ -38,5 +38,7 @@ export function computeCreditEstimate({ areaRai, waterMgmtKey, preSeasonWaterKey
     estimatedTco2ePerSeason: Number(tco2ePerSeason.toFixed(2)),
     carbonCreditsPerSeason: Number((tco2ePerSeason * 0.85).toFixed(2)),
     details: { waterManagementCategory: waterMgmtKey, sfw, sfp, sfo: Number(sfo.toFixed(2)) },
+    isRoughEstimate: true,
+    disclaimer: 'ค่าประมาณเบื้องต้นจากข้อมูลการจัดการน้ำที่ผ่านมา ยังไม่หักลบการปล่อยจริงจากฤดูปัจจุบันหรือปุ๋ยไนโตรเจน (N2O) ตัวเลขจริงจะคำนวณเมื่อสิ้นสุดฤดูกาล',
   }
 }

@@ -10,6 +10,7 @@ export default function ScreenS5({ showToast }) {
   const [confirming, setConfirming] = useState(true)
   const [confirmed, setConfirmed] = useState(false)
   const [creditValue, setCreditValue] = useState(0)
+  const [creditDisclaimer, setCreditDisclaimer] = useState(null)
   const [plotCode, setPlotCode] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -28,6 +29,7 @@ export default function ScreenS5({ showToast }) {
 
       const estimate = await getCreditEstimate(plotId)
       setCreditValue(estimate.estimatedTco2ePerSeason)
+      setCreditDisclaimer(estimate.isRoughEstimate ? estimate.disclaimer : null)
       void result
     } catch (e) {
       setErrorMsg(e.message)
@@ -71,6 +73,9 @@ export default function ScreenS5({ showToast }) {
             <div className="text-xs font-bold text-on-sec-cont">เป้าหมายคาร์บอนเครดิต</div>
             <div className="text-[38px] font-extrabold text-on-sec-cont leading-[1.1]">~{creditValue} <span className="text-[18px]">tCO₂e</span></div>
             <div className="text-xs text-on-sec-cont opacity-85 mt-1">รหัสแปลง: {plotCode} • {state.amphoe} {state.province}</div>
+            {creditDisclaimer && (
+              <div className="text-[10px] text-on-sec-cont opacity-70 mt-1.5 leading-tight">{creditDisclaimer}</div>
+            )}
           </div>
         </div>
       </div>

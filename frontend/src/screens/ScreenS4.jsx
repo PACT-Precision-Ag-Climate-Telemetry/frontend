@@ -112,6 +112,9 @@ export default function ScreenS4({ showToast }) {
               <>
                 <div className="credit-value">~{e.estimatedTco2ePerSeason} <span className="text-[18px] font-semibold">tCO₂e</span></div>
                 <div className="credit-sub">จากพื้นที่ {e.areaRai} ไร่ • เครดิต ~{e.carbonCreditsPerSeason} tCO₂e</div>
+                {e.isRoughEstimate && (
+                  <div className="text-[10px] text-on-sec-cont opacity-70 mt-1.5 leading-tight">{e.disclaimer}</div>
+                )}
               </>
             )}
           </div>
