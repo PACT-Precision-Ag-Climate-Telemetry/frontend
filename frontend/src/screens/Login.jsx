@@ -59,7 +59,7 @@ export default function Login() {
   const handleEmailRegister = async (e) => {
     e.preventDefault()
     if (!regEmail || !regPassword) { setError('กรุณากรอกอีเมลและรหัสผ่าน'); return }
-    if (regPassword.length < 6) { setError('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร'); return }
+    if (regPassword.length < 8) { setError('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); return }
     setLoading(true)
     setError('')
     try {
@@ -156,7 +156,7 @@ export default function Login() {
                 <div className="mb-3">
                   <label className="text-xs font-bold text-on-surf-var mb-1 block">รหัสผ่าน <span className="text-error">*</span></label>
                   <input type="password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="อย่างน้อย 6 ตัวอักษร" className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
+                    placeholder="อย่างน้อย 8 ตัวอักษร" className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
                     disabled={loading} autoComplete="new-password" />
                 </div>
                 <div className="mb-4">
