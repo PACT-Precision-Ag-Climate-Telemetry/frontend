@@ -25,6 +25,7 @@ export default function ScreenS6({ showToast }) {
   const [refreshing, setRefreshing] = useState(false)
   const [lastRefresh, setLastRefresh] = useState(null)
   const [error, setError] = useState(null)
+  const [retryTick, setRetryTick] = useState(0)
   const plotIdRef = useRef(plotId)
   plotIdRef.current = plotId
 
@@ -58,7 +59,7 @@ export default function ScreenS6({ showToast }) {
     fetchAwdCycles()
     const interval = setInterval(() => { fetchDashboard(false); fetchAwdCycles() }, 5000)
     return () => { cancelled = true; clearInterval(interval) }
-  }, [plotId])
+  }, [plotId, retryTick])
 
   const handleManualRefresh = async () => {
     if (!plotId) return
@@ -84,7 +85,7 @@ export default function ScreenS6({ showToast }) {
   if (error) {
     return (
       <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true) }} />
+        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); setRetryTick((t) => t + 1) }} />
       </div>
     )
   }
