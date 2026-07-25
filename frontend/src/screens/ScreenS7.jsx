@@ -1,31 +1,87 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import BottomNav from '../components/ui/BottomNav.jsx'
-
-// โครงหน้าจอเปล่า — milestones เก็บใน local state เท่านั้น ไม่ผูก backend/season จริง
-const milestoneDefs = [
-  { type: 'seedling', label: 'ระยะกล้า', description: 'เริ่มงอก 7-10 วันหลังหว่าน', advice: 'รักษาระดับน้ำ 3-5 ซม.' },
-  { type: 'tillering', label: 'ระยะแตกกอ', description: '20-30 วันหลังหว่าน', advice: 'เริ่ม AWD — ปล่อยแห้ง 1-2 ครั้ง' },
-  { type: 'booting', label: 'ระยะตั้งท้อง', description: '45-55 วันหลังหว่าน', advice: 'ห้ามปล่อยแห้ง — ต้องมีน้ำ 3-5 ซม.' },
-  { type: 'heading', label: 'ระยะออกรวง', description: '60-70 วันหลังหว่าน', advice: 'ห้ามปล่อยแห้ง — ต้องมีน้ำ 3-5 ซม.' },
-  { type: 'harvest', label: 'ระยะเก็บเกี่ยว', description: '105-120 วันหลังหว่าน', advice: 'ระบายน้ำออก 2 สัปดาห์ก่อนเกี่ยว' },
-]
+import { useAuth } from '../state/AuthContext.jsx'
+import { getDashboard, getMilestones, recordMilestone } from '../api/client.js'
+import ErrorState from '../components/ui/ErrorState.jsx'
 
 export default function ScreenS7({ showToast }) {
+  const { currentPlotId, plots: authPlots } = useAuth()
+  const [seasonId, setSeasonId] = useState(null)
   const [milestones, setMilestones] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState(null)
 
-  const recordedTypes = new Set(milestones.map(m => m.milestone_type))
-  const nextMilestoneIndex = milestoneDefs.findIndex(d => !recordedTypes.has(d.type))
+  const milestoneDefs = [
+    { type: 'seedling', label: 'ระยะกล้า', description: 'เริ่มงอก 7-10 วันหลังหว่าน', advice: 'รักษาระดับน้ำ 3-5 ซม.' },
+    { type: 'tillering', label: 'ระยะแตกกอ', description: '20-30 วันหลังหว่าน', advice: 'เริ่ม AWD — ปล่อยแห้ง 1-2 ครั้ง' },
+    { type: 'booting', label: 'ระยะตั้งท้อง', description: '45-55 วันหลังหว่าน', advice: 'ห้ามปล่อยแห้ง — ต้องมีน้ำ 3-5 ซม.' },
+    { type: 'heading', label: 'ระยะออกรวง', description: '60-70 วันหลังหว่าน', advice: 'ห้ามปล่อยแห้ง — ต้องมีน้ำ 3-5 ซม.' },
+    { type: 'harvest', label: 'ระยะเก็บเกี่ยว', description: '105-120 วันหลังหว่าน', advice: 'ระบายน้ำออก 2 สัปดาห์ก่อนเกี่ยว' },
+  ]
+
+  useEffect(() => {
+    async function fetchData() {
+      setLoading(true)
+      setError(null)
+      try {
+        const pid = currentPlotId || authPlots?.[0]?.id
+        if (!pid) { setError('ไม่พบแปลงนา กรุณาเลือกแปลงนาก่อน'); setLoading(false); return }
+
+        let sid = seasonId
+        if (!sid) {
+          const dash = await getDashboard(pid).catch(() => null)
+          if (dash?.seasonId) { sid = dash.seasonId; setSeasonId(sid) }
+        }
+        if (sid) setMilestones(await getMilestones(sid).catch(() => []))
+      } catch (e) {
+        setError(e.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchData()
+    const interval = setInterval(fetchData, 5000)
+    return () => clearInterval(interval)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const recordedTypes = new Set(milestones.map((m) => m.milestoneType))
+  const nextMilestoneIndex = milestoneDefs.findIndex((d) => !recordedTypes.has(d.type))
   const nextMilestone = nextMilestoneIndex >= 0 ? milestoneDefs[nextMilestoneIndex] : null
 
-  const handleRecord = () => {
-    if (!nextMilestone) return
-    setMilestones(prev => [{ id: Date.now(), milestone_type: nextMilestone.type, recorded_date: new Date().toISOString() }, ...prev])
-    showToast(`บันทึก${nextMilestone.label}แล้ว`)
+  const handleRecord = async () => {
+    if (!seasonId || !nextMilestone) return
+    setSubmitting(true)
+    try {
+      const result = await recordMilestone(seasonId, { milestoneType: nextMilestone.type, recordedDate: new Date().toISOString() })
+      setMilestones((prev) => [result, ...prev])
+      showToast(`บันทึก${nextMilestone.label}แล้ว`)
+    } catch (e) {
+      showToast('บันทึกไม่สำเร็จ: ' + e.message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const totalSteps = milestoneDefs.length
   const completedSteps = recordedTypes.size
   const progressPct = Math.round((completedSteps / totalSteps) * 100)
+
+  if (loading) {
+    return (
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+        <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังโหลดข้อมูล...</div>
+      </div>
+    )
+  }
+  if (error) {
+    return (
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true) }} />
+      </div>
+    )
+  }
 
   return (
     <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
@@ -47,14 +103,14 @@ export default function ScreenS7({ showToast }) {
 
           {/* Done milestones */}
           {milestones.map(m => {
-            const def = milestoneDefs.find(d => d.type === m.milestone_type)
+            const def = milestoneDefs.find(d => d.type === m.milestoneType)
             if (!def) return null
             return (
               <div key={m.id} className="bg-white rounded-[20px] p-4 mb-2.5 flex items-center gap-3.5 opacity-70" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
                 <div className="w-[52px] h-[52px] rounded-[26px] bg-primary flex items-center justify-center text-[26px] shrink-0">✓</div>
                 <div className="flex-1">
                   <div className="text-base font-extrabold text-on-surface">{def.label}</div>
-                  <div className="text-xs text-success font-bold mt-0.5">✓ บันทึกแล้ว {new Date(m.recorded_date).toLocaleDateString('th')}</div>
+                  <div className="text-xs text-success font-bold mt-0.5">✓ บันทึกแล้ว {new Date(m.recordedDate).toLocaleDateString('th')}</div>
                   <div className="text-[11px] text-on-surf-var mt-1">{def.advice}</div>
                 </div>
               </div>
