@@ -35,7 +35,10 @@ export default function ScreenS4({ showToast }) {
           waterSource: state.water,
           strawManagement: state.straw,
           fertilizerType: state.fert === 'yes' ? 'organic' : null,
-          fertilizerAmountKgPerRai: parseFloat(state.fertilizerChemicalKgPerRai) || 0,
+          // NOTE: this feeds credit.js's `roaKgPerRai` (organic material application rate),
+          // paired with baselineOrganicMaterial in the SFo/CFOA calc — it must be the baseline
+          // organic fertilizer amount, not the current-season chemical fertilizer figure.
+          fertilizerAmountKgPerRai: parseFloat(state.baselineFertilizerOrganicKgPerRai) || 0,
           seedMonth: monthToNum[state.plantMonth] || 5,
           seedYear: 2026,
           baselineWaterMgmt: state.baselineWaterMgmt,
