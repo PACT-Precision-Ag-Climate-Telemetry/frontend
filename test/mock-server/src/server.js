@@ -5,6 +5,7 @@ import { toNodeHandler } from 'better-auth/node'
 import { auth } from './auth.js'
 import devicesRouter from './routes/devices.js'
 import plotsRouter from './routes/plots.js'
+import seasonsRouter from './routes/seasons.js'
 
 const app = express()
 
@@ -14,6 +15,7 @@ app.use(express.json())
 
 app.use('/v1/user/devices', devicesRouter)
 app.use('/v1/user/plots', plotsRouter)
+app.use('/v1/user/seasons', seasonsRouter)
 
 app.get('/', (req, res) => res.json({ message: 'Hello world!' }))
 

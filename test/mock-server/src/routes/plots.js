@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { requireSession } from './_auth.js'
-import { computeCreditEstimate } from '../credit.js'
+import { computeCreditEstimate, EC_B, SFW } from '../credit.js'
 
 const router = Router()
 
@@ -80,6 +80,86 @@ router.post('/:plotId/confirm', requireSession, async (req, res) => {
   res.json({
     message: 'ยืนยันแปลงนาสำเร็จ',
     data: { plotId: req.params.plotId, seasonId: season.id, deviceId },
+  })
+})
+
+const THRESHOLDS_CM = { floodMax: 5, soilSurface: 0, awdTarget: -15, criticalDry: -20 }
+
+router.get('/:plotId/dashboard', requireSession, async (req, res) => {
+  const plot = await prisma.plot.findUnique({ where: { id: req.params.plotId } })
+  if (!plot) return res.status(404).json({ message: 'ไม่พบข้อมูลแปลงนา' })
+
+  const season = await prisma.season.findFirst({
+    where: { plotId: plot.id, status: 'active' },
+    orderBy: { createdAt: 'desc' },
+  })
+
+  let latest = null
+  if (plot.deviceId) {
+    latest = await prisma.telemetry.findFirst({
+      where: { deviceId: plot.deviceId },
+      orderBy: { createdAt: 'desc' },
+    })
+  }
+  const device = plot.deviceId ? await prisma.device.findUnique({ where: { id: plot.deviceId } }) : null
+
+  const waterLevelCm = latest && device ? device.sensorOffsetCm - latest.waterLevel : 0
+  const phase = waterLevelCm <= THRESHOLDS_CM.awdTarget ? 'drying' : 'wetting'
+  const statusColor = waterLevelCm <= THRESHOLDS_CM.awdTarget ? 'green'
+    : waterLevelCm <= THRESHOLDS_CM.soilSurface ? 'yellow' : 'orange'
+  const statusLabel = phase === 'drying' ? 'อยู่ในโซน AWD' : 'กำลังแห้ง รอถึงเกณฑ์ AWD'
+
+  const chartRows = await prisma.telemetry.findMany({
+    where: plot.deviceId ? { deviceId: plot.deviceId } : { id: '__none__' },
+    orderBy: { createdAt: 'desc' },
+    take: 7,
+  })
+  const toChart = (rows, pick) =>
+    rows.reverse().map((r) => ({ label: r.createdAt.toISOString().slice(5, 10), value: pick(r) }))
+
+  res.json({
+    data: {
+      plotId: plot.id,
+      plotName: plot.plotName,
+      areaRai: plot.areaRai,
+      riceVariety: plot.riceVariety,
+      seasonId: season?.id ?? null,
+      seasonName: season?.seasonName ?? null,
+      totalCreditTco2e: 0,
+      creditCalculationBasis: 'awd_water_category',
+      awd: {
+        currentPhase: phase,
+        waterLevelCm: Number(waterLevelCm.toFixed(1)),
+        sensorOffsetCm: device?.sensorOffsetCm ?? 15.0,
+        waterLevelDataQuality: latest ? 'confirmed' : 'unconfirmed',
+        distanceToAwdThresholdCm: Number((waterLevelCm - THRESHOLDS_CM.awdTarget).toFixed(1)),
+        statusLabel,
+        statusColor,
+        thresholdsCm: THRESHOLDS_CM,
+      },
+      gas: {
+        co2Ppm: latest?.carbonDioxideLevel ?? null,
+        ch4Ppm: latest?.methaneLevel ?? null,
+        isSupplementaryOnly: true,
+        disclaimer: 'ข้อมูลตรวจวัดเสริมเพื่อติดตามผล ไม่ใช่ค่าที่ใช้คำนวณคาร์บอนเครดิตอย่างเป็นทางการ',
+      },
+      soil: { moisturePct: latest?.soilMoistureLevel ?? null, status: 'normal' },
+      chartWater7d: toChart(chartRows, (r) => device ? Number((device.sensorOffsetCm - r.waterLevel).toFixed(1)) : 0),
+      chartGas7d: toChart(chartRows, (r) => r.methaneLevel ?? 0),
+      alerts: [],
+      lastUpdated: latest?.createdAt ?? new Date().toISOString(),
+    },
+  })
+})
+
+router.get('/:plotId/awd-cycles', requireSession, async (req, res) => {
+  const cycles = await prisma.awdCycle.findMany({ where: { plotId: req.params.plotId } })
+  res.json({
+    data: cycles.map((c) => ({
+      id: c.id, cycleNumber: c.cycleNumber, phase: c.phase, startTime: c.startTime,
+      endTime: c.endTime, waterManagementCategory: c.waterManagementCategory,
+      sfWApplied: c.sfWApplied, status: c.status, dataQualityCoveragePct: null,
+    })),
   })
 })
 

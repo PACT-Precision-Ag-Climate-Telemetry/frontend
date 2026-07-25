@@ -154,3 +154,30 @@ model Season {
   createdAt            DateTime @default(now())
   plot                 Plot     @relation(fields: [plotId], references: [id])
 }
+
+model AwdCycle {
+  id                       String    @id @default(cuid())
+  plotId                   String
+  seasonId                 String
+  cycleNumber              Int
+  phase                    String
+  startTime                DateTime  @default(now())
+  endTime                  DateTime?
+  minWaterLevelCm          Float?
+  maxWaterLevelCm          Float?
+  waterManagementCategory  String?
+  sfWApplied               Float?
+  status                   String    @default("active")
+}
+
+model Milestone {
+  id            String   @id @default(cuid())
+  seasonId      String
+  milestoneType String
+  recordedDate  DateTime @default(now())
+  waterLevelCm  Float?
+  co2Ppm        Float?
+  ch4Ppm        Float?
+  soilMoisturePct Float?
+  createdAt     DateTime @default(now())
+}
