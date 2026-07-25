@@ -4,11 +4,9 @@
 
 ## 1. เป้าหมาย
 
-Backend คำนวณคาร์บอนเครดิตของ AgriCarbon ตาม `CLAUDE.md` — จำแนกหมวดหมู่การจัดการน้ำจาก sensor
+Backend คำนวณคาร์บอนเครดิตของ AgriCarbon ตาม  — จำแนกหมวดหมู่การจัดการน้ำจาก sensor
 แล้วคำนวณเครดิตตาม **T-VER-P-METH-13-08** (Enhanced Good Practices in Paddy Rice Field)
 
-**ไม่ใช่ scope ของเรา** (เพื่อนทำแล้วที่ `PACT-Precision-Ag-Climate-Telemetry/backend`): auth
-(Better Auth), device registry, telemetry ingestion (RabbitMQ → `telemetry_v1`)
 
 ## 2. การเชื่อมต่อระบบ
 
@@ -37,7 +35,7 @@ onTelemetryIngested(telemetry: {
 - **`plot`** — `id, device_id (FK unique, 1:1), farmer_user_id (FK→user), plot_name, area_rai,
   rice_variety, planting_method, water_source, status, created_at` (ไม่มี lat/lng — อ่านจาก
   `device.latitude/longitude`)
-- **`plot_baseline`** (หรือคอลัมน์ใน `plot`, ตัดสินใจตอน implementation) —
+- **`plot_baseline`** —
   `baseline_water_mgmt`, `baseline_pre_season_water`, `baseline_organic_material` (§6) —
   พฤติกรรมทำนาเดิมก่อนเข้าโครงการ ใช้คำนวณ BE
 - **`season`** — `id, plot_id, season_name, seed_date, harvest_date, status, current_awd_phase,
