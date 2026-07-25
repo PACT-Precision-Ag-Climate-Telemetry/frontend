@@ -11,6 +11,7 @@ export default function ScreenS7({ showToast }) {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
+  const [retryTick, setRetryTick] = useState(0)
 
   const milestoneDefs = [
     { type: 'seedling', label: 'ระยะกล้า', description: 'เริ่มงอก 7-10 วันหลังหว่าน', advice: 'รักษาระดับน้ำ 3-5 ซม.' },
@@ -44,7 +45,7 @@ export default function ScreenS7({ showToast }) {
     const interval = setInterval(fetchData, 5000)
     return () => clearInterval(interval)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [retryTick])
 
   const recordedTypes = new Set(milestones.map((m) => m.milestoneType))
   const nextMilestoneIndex = milestoneDefs.findIndex((d) => !recordedTypes.has(d.type))
@@ -78,7 +79,7 @@ export default function ScreenS7({ showToast }) {
   if (error) {
     return (
       <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true) }} />
+        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); setRetryTick((t) => t + 1) }} />
       </div>
     )
   }
