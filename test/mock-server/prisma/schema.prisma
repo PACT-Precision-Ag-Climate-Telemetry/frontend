@@ -146,15 +146,18 @@ model Plot {
 }
 
 model Season {
-  id                   String   @id @default(cuid())
+  id                   String    @id @default(cuid())
   plotId               String
   seasonName           String
-  seedDate             DateTime @default(now())
-  status               String   @default("active")
-  currentAwdPhase      String   @default("wetting")
-  currentWaterLevelCm  Float    @default(0)
-  createdAt            DateTime @default(now())
-  plot                 Plot     @relation(fields: [plotId], references: [id])
+  seedDate             DateTime  @default(now())
+  status               String    @default("active")
+  currentAwdPhase      String    @default("wetting")
+  currentWaterLevelCm  Float     @default(0)
+  fertilizerNKgPerRai  Float?
+  finalCreditTco2e     Float?
+  finalizedAt          DateTime?
+  createdAt            DateTime  @default(now())
+  plot                 Plot      @relation(fields: [plotId], references: [id])
 }
 
 model AwdCycle {
