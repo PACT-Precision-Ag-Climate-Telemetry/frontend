@@ -115,7 +115,7 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
     take: 7,
   })
   const toChart = (rows, pick) =>
-    rows.reverse().map((r) => ({ label: r.createdAt.toISOString().slice(5, 10), value: pick(r) }))
+    [...rows].reverse().map((r) => ({ label: r.createdAt.toISOString().slice(5, 10), value: pick(r) }))
 
   res.json({
     data: {

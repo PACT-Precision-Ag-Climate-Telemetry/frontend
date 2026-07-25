@@ -20,6 +20,10 @@ router.post('/:seasonId/milestones/record', requireSession, async (req, res) => 
   const latest = plot?.deviceId
     ? await prisma.telemetry.findFirst({ where: { deviceId: plot.deviceId }, orderBy: { createdAt: 'desc' } })
     : null
+  const device = plot?.deviceId
+    ? await prisma.device.findUnique({ where: { id: plot.deviceId } })
+    : null
+  const waterLevelCm = latest && device ? device.sensorOffsetCm - latest.waterLevel : null
 
   const milestone = await prisma.milestone.create({
     data: {
@@ -29,7 +33,7 @@ router.post('/:seasonId/milestones/record', requireSession, async (req, res) => 
       co2Ppm: latest?.carbonDioxideLevel ?? null,
       ch4Ppm: latest?.methaneLevel ?? null,
       soilMoisturePct: latest?.soilMoistureLevel ?? null,
-      waterLevelCm: season.currentWaterLevelCm,
+      waterLevelCm,
     },
   })
   res.status(201).json({ data: milestone })
