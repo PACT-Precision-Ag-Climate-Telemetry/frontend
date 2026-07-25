@@ -1,12 +1,13 @@
 export default function StepBar({ currentStep }) {
   const steps = [
     { key: 'farmer', label: 'ข้อมูลเกษตรกร' },
+    { key: 'history', label: 'ประวัติทำนา' },
     { key: 'plot', label: 'แปลงนา' },
     { key: 'prep', label: 'เตรียมนา' },
     { key: 'confirm', label: 'ยืนยัน' },
   ]
   const stepIndex = steps.findIndex((s) => s.key === currentStep)
-  const fillWidths = { farmer: '8%', plot: '35%', prep: '65%', confirm: '92%' }
+  const fillWidths = { farmer: '5%', history: '27%', plot: '50%', prep: '73%', confirm: '95%' }
 
   return (
     <div className="step-bar">
