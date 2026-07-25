@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeSfo, computeCreditEstimate, SFW, SFP } from './credit.js'
+import { computeSfo, computeCreditEstimate, computeN2oTco2e, computeSeasonEr, SFW, SFP } from './credit.js'
 
 describe('computeSfo', () => {
   test('returns 1 when organicMaterialKey is unrecognized', () => {
@@ -67,5 +67,53 @@ describe('computeCreditEstimate', () => {
       roaKgPerRai: 0,
     })
     assert.equal(result.details.sfp, SFP.no_flood_lt_180d_or_short)
+  })
+})
+
+describe('computeN2oTco2e', () => {
+  test('returns 0 when fertilizerNKgPerRai is 0 or undefined', () => {
+    assert.equal(computeN2oTco2e(0, 5), 0)
+    assert.equal(computeN2oTco2e(undefined, 5), 0)
+  })
+
+  test('computes the expected value for a known input', () => {
+    assert.equal(Number(computeN2oTco2e(37.5, 5).toFixed(2)), 0.11)
+  })
+})
+
+describe('computeSeasonEr', () => {
+  test('pins the full end-to-end value for a known input', () => {
+    const result = computeSeasonEr({
+      areaRai: 5,
+      baselineWaterMgmtKey: 'continuous_flooding',
+      projectWaterMgmtKey: 'multiple_drainage',
+      preSeasonWaterKey: 'flood_gt_30d',
+      organicMaterialKey: 'farm_manure',
+      roaKgPerRai: 300,
+      actualSeasonDays: 100,
+      fertilizerNKgPerRai: 37.5,
+    })
+    assert.equal(result.details.baselineSfw, 1.00)
+    assert.equal(result.details.projectSfw, 0.55)
+    assert.equal(result.details.sfp, 2.41)
+    assert.equal(result.details.sfo, 1.22)
+    assert.equal(result.baselineTco2e, 7.73)
+    assert.equal(result.projectTco2e, 4.25)
+    assert.equal(result.n2oTco2e, 0.11)
+    assert.equal(result.totalCreditTco2e, 2.86)
+  })
+
+  test('falls back to SFW.continuous_flooding for unrecognized category keys, giving zero credit when baseline equals project', () => {
+    const result = computeSeasonEr({
+      areaRai: 5,
+      baselineWaterMgmtKey: 'not_a_real_key',
+      projectWaterMgmtKey: 'not_a_real_key',
+      preSeasonWaterKey: 'flood_gt_30d',
+      organicMaterialKey: 'none',
+      actualSeasonDays: 100,
+    })
+    assert.equal(result.details.baselineSfw, SFW.continuous_flooding)
+    assert.equal(result.details.projectSfw, SFW.continuous_flooding)
+    assert.equal(result.totalCreditTco2e, 0)
   })
 })
