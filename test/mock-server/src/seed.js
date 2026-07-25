@@ -53,6 +53,12 @@ async function main() {
     })
   }
 
+  await prisma.user.upsert({
+    where: { email: 'admin@example.com' },
+    update: {},
+    create: { id: 'admin-demo-0001', email: 'admin@example.com', name: 'แอดมิน ระบบ', emailVerified: true, role: 'admin' },
+  })
+
   console.log('Seeded:', { userId: user.id, deviceId: device.id })
 }
 
