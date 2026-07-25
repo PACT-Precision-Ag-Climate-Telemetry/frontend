@@ -70,22 +70,40 @@ router.post('/:plotId/confirm', requireSession, async (req, res) => {
     return res.status(400).json({ message: 'อุปกรณ์นี้ถูกผูกกับแปลงอื่นแล้ว' })
   }
 
-  // Self-claim: if this device has never been linked to this user via UserDevice, create the
-  // link now. Otherwise a freshly-registered user could never pass GET /v1/user/devices'
-  // ownership check on subsequent calls, and no other route ever creates this link for new
-  // users (seed.js only links the pre-seeded demo user/device pair). See task-19 cross-task fix.
-  const existingLink = await prisma.userDevice.findFirst({ where: { userId: req.userId, deviceId } })
-  if (!existingLink) {
-    await prisma.userDevice.create({ data: { userId: req.userId, deviceId } })
+  // Self-claim + plot bind + season create run inside a single transaction, guarded by the
+  // DB-level unique constraints (UserDevice(userId, deviceId), Plot.deviceId), not just the
+  // app-level `conflicting` check above (which is a plain check-then-act and can race). If two
+  // requests race past that check for the same currently-unclaimed device, the loser's
+  // plot.update throws P2002 (Plot.deviceId unique constraint) and the whole transaction —
+  // including its UserDevice self-claim — rolls back, so no orphaned/incorrect claim survives
+  // for the loser. See task-19 cross-task fix (concurrency hardening round).
+  let season
+  try {
+    season = await prisma.$transaction(async (tx) => {
+      // Self-claim: if this device has never been linked to this user via UserDevice, create the
+      // link now. Otherwise a freshly-registered user could never pass GET /v1/user/devices'
+      // ownership check on subsequent calls, and no other route ever creates this link for new
+      // users (seed.js only links the pre-seeded demo user/device pair).
+      const existingLink = await tx.userDevice.findFirst({ where: { userId: req.userId, deviceId } })
+      if (!existingLink) {
+        await tx.userDevice.create({ data: { userId: req.userId, deviceId } })
+      }
+
+      await tx.plot.update({
+        where: { id: req.params.plotId },
+        data: { deviceId, status: 'active' },
+      })
+      return tx.season.create({
+        data: { plotId: req.params.plotId, seasonName },
+      })
+    })
+  } catch (e) {
+    if (e.code === 'P2002') {
+      return res.status(400).json({ message: 'อุปกรณ์นี้เพิ่งถูกผูกกับผู้ใช้อื่นไปแล้ว' })
+    }
+    throw e
   }
 
-  await prisma.plot.update({
-    where: { id: req.params.plotId },
-    data: { deviceId, status: 'active' },
-  })
-  const season = await prisma.season.create({
-    data: { plotId: req.params.plotId, seasonName },
-  })
   res.json({
     message: 'ยืนยันแปลงนาสำเร็จ',
     data: { plotId: req.params.plotId, seasonId: season.id, deviceId },
