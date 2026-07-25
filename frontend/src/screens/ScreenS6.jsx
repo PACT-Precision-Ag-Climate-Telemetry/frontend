@@ -1,50 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/ui/BottomNav.jsx'
+import { useAuth } from '../state/AuthContext.jsx'
+import { getDashboard, getAwdCycles } from '../api/client.js'
+import ErrorState from '../components/ui/ErrorState.jsx'
 
-// โครงหน้าจอเปล่า — ข้อมูลทั้งหมดเป็น placeholder คงที่เพื่อดู layout เท่านั้น
-// ของจริงทั้งหมด (threshold, สี, label, การคำนวณเครดิต) ต้องมาจาก backend response
-// ห้าม hardcode ตอน implement จริง — ดู CLAUDE.md
-const PLACEHOLDER_DASHBOARD = {
-  plot_id: 1,
-  plot_name: 'แปลงนาของสมชาย',
-  area_rai: 15,
-  rice_variety: 'กข43',
-  total_credit_tco2e: 4.08,
-  awd: {
-    current_phase: 'drying',
-    water_level_cm: -8.5,
-    distance_to_awd_threshold_cm: 6.5,
-    status_label: 'กำลังแห้ง รอถึงเกณฑ์ AWD',
-    status_color: 'yellow',
-    water_level_data_quality: 'confirmed',
-    thresholds_cm: { flood_max: 5, soil_surface: 0, awd_target: -15, critical_dry: -20 },
-  },
-  gas: {
-    co2_ppm: 412,
-    ch4_ppm: 2.4,
-    is_supplementary_only: true,
-    disclaimer: 'ข้อมูลตรวจวัดเสริมเพื่อติดตามผล ไม่ใช่ค่าที่ใช้คำนวณคาร์บอนเครดิตอย่างเป็นทางการ',
-  },
-  soil: { moisture_pct: 68, status: 'normal' },
-  chart_water_7d: [
-    { label: '07-17', value: 3.2 },
-    { label: '07-18', value: -2.1 },
-    { label: '07-19', value: -8.5 },
-    { label: '07-20', value: -12.0 },
-  ],
-  chart_gas_7d: [
-    { label: '07-17', value: 2.4 },
-    { label: '07-18', value: 2.1 },
-    { label: '07-19', value: 1.8 },
-    { label: '07-20', value: 1.5 },
-  ],
-  alerts: [],
-}
-
-const PLACEHOLDER_AWD_CYCLES = [
-  { id: 1, cycle_number: 1, phase: 'drying', start_time: '2026-07-12T00:00:00Z', end_time: '2026-07-19T00:00:00Z', water_management_category: 'multiple_drainage_awd', sf_w_applied: 0.55, status: 'completed' },
-  { id: 2, cycle_number: 2, phase: 'wetting', start_time: '2026-07-20T00:00:00Z', end_time: null, water_management_category: null, sf_w_applied: null, status: 'active', data_quality_coverage_pct: 12 },
-]
+const DEFAULT_THRESHOLDS = { flood_max: 5, soil_surface: 0, awd_target: -15, critical_dry: -20 }
 
 const WATER_CATEGORY_LABELS = {
   multiple_drainage_awd: 'เปียกสลับแห้ง (หลายครั้ง)',
@@ -52,44 +13,146 @@ const WATER_CATEGORY_LABELS = {
   continuous_flooding: 'น้ำขังตลอด',
 }
 
-const statusColorMap = { green: '#1a7a45', yellow: '#f59e0b', orange: '#e65100', red: '#c0392b', gray: '#707973' }
-const statusBgMap = { green: '#e2f5eb', yellow: '#fff3cd', orange: '#fff3e0', red: '#ffebee', gray: '#f0f0f0' }
-
 export default function ScreenS6({ showToast }) {
-  const d = PLACEHOLDER_DASHBOARD
-  const awdCycles = PLACEHOLDER_AWD_CYCLES
-  const thresholds = d.awd.thresholds_cm
-  const statusColor = statusColorMap[d.awd.status_color] || '#707973'
-  const statusBg = statusBgMap[d.awd.status_color] || '#f0f0f0'
+  const navigate = useNavigate()
+  const { plotId: paramPlotId } = useParams()
+  const { plots: authPlots } = useAuth()
+  const [plotId, setPlotId] = useState(paramPlotId || null)
+  const [plots, setPlots] = useState([])
+  const [dash, setDash] = useState(null)
+  const [awdCycles, setAwdCycles] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [lastRefresh, setLastRefresh] = useState(null)
+  const [error, setError] = useState(null)
+  const plotIdRef = useRef(plotId)
+  plotIdRef.current = plotId
+
+  useEffect(() => { if (paramPlotId) setPlotId(paramPlotId) }, [paramPlotId])
+  useEffect(() => { if (authPlots?.length) setPlots(authPlots) }, [authPlots])
+
+  useEffect(() => {
+    if (!plotId) return
+    let cancelled = false
+
+    async function fetchDashboard(isInitial) {
+      if (isInitial) setLoading(true); else setRefreshing(true)
+      try {
+        const data = await getDashboard(plotIdRef.current)
+        if (!cancelled) { setDash(data); setLastRefresh(new Date()) }
+      } catch (e) {
+        if (isInitial && !cancelled) setError(e.message)
+      } finally {
+        if (!cancelled) { if (isInitial) setLoading(false); else setRefreshing(false) }
+      }
+    }
+
+    async function fetchAwdCycles() {
+      try {
+        const cycles = await getAwdCycles(plotIdRef.current)
+        if (!cancelled) setAwdCycles(cycles)
+      } catch { /* non-fatal */ }
+    }
+
+    fetchDashboard(true)
+    fetchAwdCycles()
+    const interval = setInterval(() => { fetchDashboard(false); fetchAwdCycles() }, 5000)
+    return () => { cancelled = true; clearInterval(interval) }
+  }, [plotId])
+
+  const handleManualRefresh = async () => {
+    if (!plotId) return
+    setRefreshing(true)
+    try {
+      const data = await getDashboard(plotId)
+      setDash(data)
+      setLastRefresh(new Date())
+    } catch (e) {
+      showToast(e.message)
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+        <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังโหลดข้อมูล...</div>
+      </div>
+    )
+  }
+  if (error) {
+    return (
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true) }} />
+      </div>
+    )
+  }
+
+  const d = dash
+  const thresholds = d.awd?.thresholdsCm
+    ? { flood_max: d.awd.thresholdsCm.floodMax, soil_surface: d.awd.thresholdsCm.soilSurface, awd_target: d.awd.thresholdsCm.awdTarget, critical_dry: d.awd.thresholdsCm.criticalDry }
+    : DEFAULT_THRESHOLDS
+
+  const statusColorMap = { green: '#1a7a45', yellow: '#f59e0b', orange: '#e65100', red: '#c0392b', gray: '#707973' }
+  const statusColor = statusColorMap[d.awd.statusColor] || '#707973'
+  const statusBg = { green: '#e2f5eb', yellow: '#fff3cd', orange: '#fff3e0', red: '#ffebee', gray: '#f0f0f0' }[d.awd.statusColor] || '#f0f0f0'
+  const statusBorder = statusColor
+
+  const awdForCard = {
+    water_level_cm: d.awd.waterLevelCm,
+    distance_to_awd_threshold_cm: d.awd.distanceToAwdThresholdCm,
+    status_label: d.awd.statusLabel,
+    status_color: d.awd.statusColor,
+    water_level_data_quality: d.awd.waterLevelDataQuality,
+  }
+  const gasForGrid = { ch4_ppm: d.gas.ch4Ppm, co2_ppm: d.gas.co2Ppm, is_supplementary_only: d.gas.isSupplementaryOnly, disclaimer: d.gas.disclaimer }
+  const soilForGrid = { moisture_pct: d.soil.moisturePct, status: d.soil.status }
+  const waterChart = (d.chartWater7d || []).map((p) => ({ label: p.label, value: p.value }))
+  const gasChart = (d.chartGas7d || []).map((p) => ({ label: p.label, value: p.value }))
+  const cyclesForHistory = (awdCycles || []).map((c) => ({
+    id: c.id, cycle_number: c.cycleNumber, phase: c.phase, start_time: c.startTime, end_time: c.endTime,
+    water_management_category: c.waterManagementCategory, sf_w_applied: c.sfWApplied, status: c.status,
+    data_quality_coverage_pct: c.dataQualityCoveragePct,
+  }))
 
   return (
     <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
       <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="text-[19px] font-extrabold text-primary">AgriCarbon</div>
-        <div className="flex items-center gap-1.5 bg-primary-light rounded-[20px] px-3 py-1">
-          <span className="live-dot" />
-          <span className="text-xs font-extrabold text-primary">LIVE</span>
-        </div>
-        <div className="text-[11px] text-on-surf-var font-semibold">AGC-{String(d.plot_id).padStart(4, '0')}</div>
+        <div className="flex items-center gap-1.5 bg-primary-light rounded-[20px] px-3 py-1"><span className="live-dot" /><span className="text-xs font-extrabold text-primary">LIVE</span></div>
+        <div className="text-[11px] text-on-surf-var font-semibold">AGC-{String(d.plotId).slice(-4)}</div>
       </div>
 
       <div className="scroll-area">
         <div className="px-3.5 pb-4">
-          <CreditCard credit={d.total_credit_tco2e} area={d.area_rai} />
+          {plots.length > 1 && (
+            <div className="flex gap-2 mt-3 mb-1 overflow-x-auto">
+              {plots.filter((p) => p.deviceId).map((p) => (
+                <button key={p.id} onClick={() => { setPlotId(p.id); navigate(`/dashboard/${p.id}`) }}
+                  className="shrink-0 px-3 py-1.5 rounded-2xl text-xs font-bold cursor-pointer"
+                  style={{ background: plotId === p.id ? '#0f5238' : '#e2f5eb', color: plotId === p.id ? 'white' : '#0f5238', border: plotId === p.id ? 'none' : '1px solid #0f5238' }}>
+                  {p.plotName}
+                </button>
+              ))}
+            </div>
+          )}
+          <CreditCard credit={d.totalCreditTco2e} area={d.areaRai} />
           <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5">SENSOR</div>
-          <AwdCard awd={d.awd} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusColor} />
-          <SensorGrid gas={d.gas} soil={d.soil} />
-          <ChartSection title="CH₄ — 7 วันที่ผ่านมา" data={d.chart_gas_7d} maxV={Math.max(...d.chart_gas_7d.map(p => p.value), 1)} color="#2d6a4f" />
-          <ChartSection
-            title="ระดับน้ำ — 7 วันที่ผ่านมา"
-            data={d.chart_water_7d}
-            maxV={Math.max(...d.chart_water_7d.map(p => Math.abs(p.value)), 1)}
-            color="#0ea5e9"
-            showThresholdLines={true}
-            thresholds={thresholds}
-          />
-          <AwdCycleHistory cycles={awdCycles} />
-          {d.alerts.length > 0 && <AlertsList alerts={d.alerts} />}
+          <AwdCard awd={awdForCard} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusBorder} />
+          <SensorGrid gas={gasForGrid} soil={soilForGrid} />
+          {gasChart.length > 0 && <ChartSection title="CH₄ — 7 วันที่ผ่านมา" data={gasChart} maxV={Math.max(...gasChart.map((p) => p.value), 1)} color="#2d6a4f" />}
+          {waterChart.length > 0 && (
+            <ChartSection title="ระดับน้ำ — 7 วันที่ผ่านมา" data={waterChart} maxV={Math.max(...waterChart.map((p) => Math.abs(p.value)), 1)} color="#0ea5e9" showThresholdLines thresholds={thresholds} />
+          )}
+          <AwdCycleHistory cycles={cyclesForHistory} />
+          {d.alerts?.length > 0 && <AlertsList alerts={d.alerts.map((a) => ({ id: a.id, severity: a.severity, message: a.message, created_at: a.createdAt }))} />}
+          {lastRefresh && (
+            <div className="flex items-center justify-center gap-2 mt-2">
+              <span className="text-[10px] text-on-surf-var opacity-50">อัปเดตล่าสุด: {lastRefresh.toLocaleTimeString('th')}</span>
+              <button onClick={handleManualRefresh} disabled={refreshing} className="text-[10px] font-bold text-primary px-2 py-1 rounded-lg bg-primary-light disabled:opacity-50">{refreshing ? '...' : '↻ รีเฟรช'}</button>
+            </div>
+          )}
         </div>
       </div>
 
