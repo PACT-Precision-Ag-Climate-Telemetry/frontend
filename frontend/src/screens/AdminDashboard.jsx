@@ -33,6 +33,11 @@ export default function AdminDashboard() {
     init()
   }, [fetchFarmers, fetchDevices])
 
+  useEffect(() => {
+    if (tab === 'overview') { fetchFarmers(); fetchDevices() }
+    if (tab === 'farmers') fetchFarmers()
+  }, [tab, fetchFarmers, fetchDevices])
+
   useEffect(() => { if (tab === 'telemetry') fetchTelemetry() }, [tab, fetchTelemetry])
 
   const handleLogout = async () => { await logout(); navigate('/login', { replace: true }) }
