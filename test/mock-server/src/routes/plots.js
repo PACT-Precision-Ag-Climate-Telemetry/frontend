@@ -72,6 +72,14 @@ router.post('/:plotId/confirm', requireSession, async (req, res) => {
     return res.status(400).json({ message: 'อุปกรณ์นี้ถูกผูกกับแปลงอื่นแล้ว' })
   }
 
+  // fertilizerNKgPerRai is raw, user-controlled input from the request body. Unvalidated, a
+  // negative value inflates the computed credit (N2O deduction goes negative, so it *adds* to
+  // ER instead of subtracting), and a non-numeric value would 500 downstream in the credit
+  // formula instead of failing cleanly. 200 kg/rai is a generous upper bound for realistic
+  // Thai rice fertilizer application rates — anything above that is bad input, not a real farm.
+  const fertN = Number(fertilizerNKgPerRai)
+  const safeFertilizerNKgPerRai = Number.isFinite(fertN) && fertN >= 0 && fertN <= 200 ? fertN : null
+
   // Self-claim + plot bind + season create run inside a single transaction, guarded by the
   // DB-level unique constraints (UserDevice(userId, deviceId), Plot.deviceId), not just the
   // app-level `conflicting` check above (which is a plain check-then-act and can race). If two
@@ -95,8 +103,27 @@ router.post('/:plotId/confirm', requireSession, async (req, res) => {
         where: { id: req.params.plotId },
         data: { deviceId, status: 'active' },
       })
+
+      // A confirm retry (e.g. the frontend re-submits after confirmPlot() succeeds but the
+      // follow-up getCreditEstimate() call fails, returning the user to the form) must not
+      // create a second Season row for this plot. Season now owns seedDate/
+      // fertilizerNKgPerRai/the frozen credit, and the dashboard picks the most recent season
+      // by createdAt — a duplicate would silently reset the whole credit calculation and
+      // orphan the first season's telemetry window. Reuse the existing non-finalized season
+      // instead (updating it with this request's latest input) rather than creating a new one.
+      const existingSeason = await tx.season.findFirst({
+        where: { plotId: req.params.plotId, finalizedAt: null },
+        orderBy: { createdAt: 'desc' },
+      })
+      if (existingSeason) {
+        return tx.season.update({
+          where: { id: existingSeason.id },
+          data: { seasonName, fertilizerNKgPerRai: safeFertilizerNKgPerRai },
+        })
+      }
+
       return tx.season.create({
-        data: { plotId: req.params.plotId, seasonName, fertilizerNKgPerRai: fertilizerNKgPerRai ?? null },
+        data: { plotId: req.params.plotId, seasonName, fertilizerNKgPerRai: safeFertilizerNKgPerRai },
       })
     })
   } catch (e) {
@@ -130,6 +157,12 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       totalCreditTco2e = er.totalCreditTco2e
     }
   }
+  // Floor at 0 for farmer display only — computeSeasonEr stays a pure, unclamped diagnostic
+  // formula. Before a season's first AWD drainage cycle closes, the N2O penalty is subtracted
+  // with no offsetting Project improvement yet, so the raw ER is routinely negative; showing
+  // that to a farmer as "-0.1 tCO2e" is misleading. Clamping here also means the live number
+  // can only grow from 0 as AWD categories improve during the season, never regress.
+  totalCreditTco2e = Math.max(0, totalCreditTco2e)
 
   let latest = null
   if (plot.deviceId) {
@@ -164,6 +197,8 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       seasonName: season?.seasonName ?? null,
       totalCreditTco2e,
       creditCalculationBasis: 'awd_water_category',
+      creditIsInternalApproximation: true,
+      creditDisclaimer: 'ตัวเลขนี้เป็นค่าประมาณภายในจากข้อมูล AWD ที่ตรวจพบจริง ยังไม่ใช่ตัวเลขเครดิตที่ยื่นต่อ TGO อย่างเป็นทางการ',
       awd: {
         currentPhase: phase,
         waterLevelCm: Number(waterLevelCm.toFixed(1)),

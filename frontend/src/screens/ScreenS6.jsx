@@ -141,7 +141,11 @@ export default function ScreenS6({ showToast }) {
               ))}
             </div>
           )}
-          <CreditCard credit={d.totalCreditTco2e} area={d.areaRai} />
+          <CreditCard
+            credit={d.totalCreditTco2e}
+            area={d.areaRai}
+            disclaimer={d.creditIsInternalApproximation ? d.creditDisclaimer : null}
+          />
           <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5">SENSOR</div>
           <AwdCard awd={awdForCard} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusBorder} />
           <SensorGrid gas={gasForGrid} soil={soilForGrid} />
@@ -165,7 +169,7 @@ export default function ScreenS6({ showToast }) {
   )
 }
 
-function CreditCard({ credit, area }) {
+function CreditCard({ credit, area, disclaimer }) {
   const baht = Math.round(credit * 500)
   return (
     <div className="rounded-3xl p-5 my-3.5 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
@@ -189,6 +193,9 @@ function CreditCard({ credit, area }) {
           <div className="text-[10px] text-white/60 mt-0.5">มาตรฐาน</div>
         </div>
       </div>
+      {disclaimer && (
+        <div className="text-[10px] text-white/60 mt-3 leading-tight">{disclaimer}</div>
+      )}
     </div>
   )
 }

@@ -44,6 +44,10 @@ export async function finalizeSeason(plot, season) {
   if (season.finalizedAt) return season
 
   const { category, cycles, er } = await computeSeasonProject(plot, season)
+  // Floor at 0 before persisting — same rationale as the dashboard route's clamp: a season that
+  // finalizes with a negative raw ER (no offsetting AWD improvement yet) should freeze at 0, not
+  // at a negative number that would then need clamping forever downstream wherever it's read.
+  const clampedTotalCreditTco2e = Math.max(0, er.totalCreditTco2e)
 
   await prisma.$transaction([
     ...cycles.map((c, i) =>
@@ -66,12 +70,12 @@ export async function finalizeSeason(plot, season) {
     prisma.season.update({
       where: { id: season.id },
       data: {
-        finalCreditTco2e: er.totalCreditTco2e,
+        finalCreditTco2e: clampedTotalCreditTco2e,
         finalizedAt: new Date(),
         status: 'completed',
       },
     }),
   ])
 
-  return { ...season, finalCreditTco2e: er.totalCreditTco2e, finalizedAt: new Date(), status: 'completed' }
+  return { ...season, finalCreditTco2e: clampedTotalCreditTco2e, finalizedAt: new Date(), status: 'completed' }
 }

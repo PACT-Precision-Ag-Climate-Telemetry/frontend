@@ -18,6 +18,13 @@ router.post('/:seasonId/milestones/record', requireSession, async (req, res) => 
   if (!season) return res.status(404).json({ message: 'ไม่พบข้อมูลฤดูกาล' })
 
   const plot = await prisma.plot.findUnique({ where: { id: season.plotId } })
+  // Guard BEFORE any milestone creation or finalization: without this, any authenticated user
+  // could record a `harvest` milestone against any other farmer's season ID, which permanently
+  // freezes that farmer's credit and marks their season completed with no way to undo it. 404
+  // (not 403) matches this project's existing pattern of not revealing other users' resources —
+  // same message text as the season-not-found case above.
+  if (!plot || plot.farmerUserId !== req.userId) return res.status(404).json({ message: 'ไม่พบข้อมูลฤดูกาล' })
+
   const latest = plot?.deviceId
     ? await prisma.telemetry.findFirst({ where: { deviceId: plot.deviceId }, orderBy: { createdAt: 'desc' } })
     : null
