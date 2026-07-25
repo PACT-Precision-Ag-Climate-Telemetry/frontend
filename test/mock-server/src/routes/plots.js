@@ -2,6 +2,8 @@ import { Router } from 'express'
 import { prisma } from '../db.js'
 import { requireSession } from './_auth.js'
 import { computeCreditEstimate, EC_B, SFW } from '../credit.js'
+import { computeSeasonProject } from '../seasonCredit.js'
+import { THRESHOLDS_CM } from '../awdCycles.js'
 
 const router = Router()
 
@@ -61,7 +63,7 @@ router.get('/:plotId/credit-estimate', requireSession, async (req, res) => {
 })
 
 router.post('/:plotId/confirm', requireSession, async (req, res) => {
-  const { deviceId, seasonName } = req.body
+  const { deviceId, seasonName, fertilizerNKgPerRai } = req.body
   const device = await prisma.device.findUnique({ where: { id: deviceId } })
   if (!device) return res.status(404).json({ message: 'ไม่พบอุปกรณ์' })
 
@@ -94,7 +96,7 @@ router.post('/:plotId/confirm', requireSession, async (req, res) => {
         data: { deviceId, status: 'active' },
       })
       return tx.season.create({
-        data: { plotId: req.params.plotId, seasonName },
+        data: { plotId: req.params.plotId, seasonName, fertilizerNKgPerRai: fertilizerNKgPerRai ?? null },
       })
     })
   } catch (e) {
@@ -110,16 +112,24 @@ router.post('/:plotId/confirm', requireSession, async (req, res) => {
   })
 })
 
-const THRESHOLDS_CM = { floodMax: 5, soilSurface: 0, awdTarget: -15, criticalDry: -20 }
-
 router.get('/:plotId/dashboard', requireSession, async (req, res) => {
   const plot = await prisma.plot.findUnique({ where: { id: req.params.plotId } })
   if (!plot) return res.status(404).json({ message: 'ไม่พบข้อมูลแปลงนา' })
 
   const season = await prisma.season.findFirst({
-    where: { plotId: plot.id, status: 'active' },
+    where: { plotId: plot.id },
     orderBy: { createdAt: 'desc' },
   })
+
+  let totalCreditTco2e = 0
+  if (season) {
+    if (season.finalCreditTco2e != null) {
+      totalCreditTco2e = season.finalCreditTco2e
+    } else {
+      const { er } = await computeSeasonProject(plot, season)
+      totalCreditTco2e = er.totalCreditTco2e
+    }
+  }
 
   let latest = null
   if (plot.deviceId) {
@@ -152,7 +162,7 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       riceVariety: plot.riceVariety,
       seasonId: season?.id ?? null,
       seasonName: season?.seasonName ?? null,
-      totalCreditTco2e: 0,
+      totalCreditTco2e,
       creditCalculationBasis: 'awd_water_category',
       awd: {
         currentPhase: phase,
