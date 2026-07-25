@@ -1,0 +1,49 @@
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/v1'
+
+async function request(method, path, body = null) {
+  const options = {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include', // send the Better Auth session cookie
+  }
+  if (body) options.body = JSON.stringify(body)
+
+  let res
+  try {
+    res = await fetch(`${BASE_URL}${path}`, options)
+  } catch {
+    throw new Error('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบการเชื่อมต่อ')
+  }
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ message: res.statusText }))
+    throw new Error(err.message || `HTTP ${res.status}`)
+  }
+  const json = await res.json()
+  return 'data' in json ? json.data : json
+}
+
+// Plots
+export const createPlot = (data) => request('POST', '/user/plots', data)
+export const getPlots = () => request('GET', '/user/plots')
+export const getCreditEstimate = (plotId) => request('GET', `/user/plots/${plotId}/credit-estimate`)
+export const confirmPlot = (plotId, data) => request('POST', `/user/plots/${plotId}/confirm`, data)
+export const getDashboard = (plotId) => request('GET', `/user/plots/${plotId}/dashboard`)
+export const getAwdCycles = (plotId) => request('GET', `/user/plots/${plotId}/awd-cycles`)
+
+// Seasons & milestones
+export const getMilestones = (seasonId) => request('GET', `/user/seasons/${seasonId}/milestones`)
+export const recordMilestone = (seasonId, data) =>
+  request('POST', `/user/seasons/${seasonId}/milestones/record`, data)
+
+// Devices (teammate's API, reused as-is)
+export const getDevices = () => request('GET', '/user/devices')
+
+// Admin (teammate's API, reused as-is)
+export const adminListFarmers = () => request('GET', '/admin/users')
+export const adminListDevices = () => request('GET', '/admin/devices')
+export const adminListTelemetry = (skip = 0, limit = 50, deviceId = null) => {
+  let q = `?skip=${skip}&limit=${limit}`
+  if (deviceId) q += `&deviceId=${deviceId}`
+  return request('GET', `/admin/telemetry${q}`)
+}
