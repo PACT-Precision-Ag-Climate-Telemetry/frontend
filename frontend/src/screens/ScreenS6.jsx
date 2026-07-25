@@ -5,11 +5,9 @@ import { useAuth } from '../state/AuthContext.jsx'
 import { getDashboard, getAwdCycles } from '../api/client.js'
 import ErrorState from '../components/ui/ErrorState.jsx'
 
-const DEFAULT_THRESHOLDS = { flood_max: 5, soil_surface: 0, awd_target: -15, critical_dry: -20 }
-
 const WATER_CATEGORY_LABELS = {
-  multiple_drainage_awd: 'เปียกสลับแห้ง (หลายครั้ง)',
-  single_drainage_awd: 'เปียกสลับแห้ง (ครั้งเดียว)',
+  multiple_drainage: 'เปียกสลับแห้ง (หลายครั้ง)',
+  single_drainage: 'เปียกสลับแห้ง (ครั้งเดียว)',
   continuous_flooding: 'น้ำขังตลอด',
 }
 
@@ -89,11 +87,16 @@ export default function ScreenS6({ showToast }) {
       </div>
     )
   }
+  if (!dash.awd?.thresholdsCm) {
+    return (
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+        <div className="flex items-center justify-center h-full text-on-surf-var text-sm">ไม่มีข้อมูลเกณฑ์ AWD</div>
+      </div>
+    )
+  }
 
   const d = dash
-  const thresholds = d.awd?.thresholdsCm
-    ? { flood_max: d.awd.thresholdsCm.floodMax, soil_surface: d.awd.thresholdsCm.soilSurface, awd_target: d.awd.thresholdsCm.awdTarget, critical_dry: d.awd.thresholdsCm.criticalDry }
-    : DEFAULT_THRESHOLDS
+  const thresholds = { flood_max: d.awd.thresholdsCm.floodMax, soil_surface: d.awd.thresholdsCm.soilSurface, awd_target: d.awd.thresholdsCm.awdTarget, critical_dry: d.awd.thresholdsCm.criticalDry }
 
   const statusColorMap = { green: '#1a7a45', yellow: '#f59e0b', orange: '#e65100', red: '#c0392b', gray: '#707973' }
   const statusColor = statusColorMap[d.awd.statusColor] || '#707973'
