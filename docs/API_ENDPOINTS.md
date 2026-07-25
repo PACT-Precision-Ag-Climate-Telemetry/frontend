@@ -106,7 +106,14 @@ frontend เรียก **2 ขั้นตอนแยกกัน**:
 2. `POST /v1/plots/:plotId/confirm` (endpoint ใหม่นี้) — ตรวจว่า `UserDeviceLink(userId, deviceId)` มีอยู่
    จริงแล้ว (จาก step 1) แล้ว bind `plot.deviceId` + สร้าง `Season` ใหม่ **ไม่ต้อง self-claim ซ้ำ**
 
-Body: `{ "deviceId": "device-id", "seasonName": "นาปี 2569 - สมชาย" }`
+Body: `{ "deviceId": "device-id", "seasonName": "นาปี 2569 - สมชาย", "fertilizerNKgPerRai": 37.5 }`
+
+`fertilizerNKgPerRai` (ไนโตรเจนที่ใช้ฤดูนี้ กก./ไร่, optional) — ใช้คำนวณ N2O ตอนจบฤดู (ส่วนที่ 5) ต้อง
+validate เป็นตัวเลขจำกัดขอบเขต (`0 ≤ x ≤ 200`) ไม่งั้นค่าติดลบจะไปพองเครดิตปลอมๆ ได้
+
+**สำคัญ:** ถ้าเรียกซ้ำ (เช่น farmer กด submit ซ้ำเพราะ network ล้มเหลวรอบก่อน) ต้องเช็คว่า plot นี้มี
+season ที่ยังไม่ finalize อยู่แล้วหรือไม่ก่อนสร้างใหม่ — ถ้ามี ให้ reuse/update แทนการสร้าง `Season` ซ้ำซ้อน
+(ไม่งั้นจะ reset การนับรอบ AWD ทั้งหมดของ season เดิมโดยไม่ตั้งใจ)
 
 ```json
 { "message": "ยืนยันแปลงนาสำเร็จ", "data": { "plotId": "plot-id", "seasonId": "season-id", "deviceId": "device-id" } }
@@ -123,7 +130,9 @@ Dashboard aggregate — poll ทุก 5 วิ — **endpoint สำคัญ�
   "data": {
     "plotId": "plot-id", "plotName": "แปลงนาของสมชาย", "areaRai": 15, "riceVariety": "กข43",
     "seasonId": "season-id", "seasonName": "นาปี 2569 - สมชาย",
-    "totalCreditTco2e": 0, "creditCalculationBasis": "awd_water_category",
+    "totalCreditTco2e": 2.86, "creditCalculationBasis": "awd_water_category",
+    "creditIsInternalApproximation": true,
+    "creditDisclaimer": "ตัวเลขนี้เป็นค่าประมาณภายในจากข้อมูล AWD ที่ตรวจพบจริง ยังไม่ใช่ตัวเลขเครดิตที่ยื่นต่อ TGO อย่างเป็นทางการ",
     "awd": {
       "currentPhase": "drying", "waterLevelCm": -8.5, "sensorOffsetCm": 15.0,
       "waterLevelDataQuality": "confirmed", "distanceToAwdThresholdCm": 6.5,
@@ -140,13 +149,19 @@ Dashboard aggregate — poll ทุก 5 วิ — **endpoint สำคัญ�
 }
 ```
 
-`totalCreditTco2e` ยังเป็น `0` ตอนนี้ตามการออกแบบปัจจุบัน — ดูส่วนที่ 5 ("เครดิตจริงสิ้นสุดฤดู" ยังไม่มี
-design เลย เป็นงานถัดไปที่ต้อง scope แยก ไม่ใช่ bug)
+`totalCreditTco2e` ตอนนี้**คำนวณจริงแล้ว** (mock server implement เสร็จแล้ว, ดูสูตรเต็มที่ส่วนที่ 5):
+ระหว่างฤดู (ยังไม่เก็บเกี่ยว) คำนวณสดทุกครั้งที่เรียก จาก AWD cycle ที่ตรวจพบจนถึงตอนนั้น — พอบันทึก
+milestone "harvest" แล้ว ค่าจะถูกคำนวณครั้งสุดท้ายแล้ว "แช่แข็ง" ไว้ถาวร (ไม่คำนวณซ้ำอีก)
+
+**ต้อง floor ที่ 0 เสมอ** (`Math.max(0, ...)`) — ห้ามส่งค่าติดลบให้ farmer เห็น (จะแปลงเป็นบาทติดลบ
+ในหน้า dashboard ซึ่งดูเหมือนเกษตรกรติดหนี้ ทั้งที่จริงคือแค่ยังไม่มีข้อมูลพอที่จะพิสูจน์ว่าทำ AWD จริง)
 
 กฎบังคับ:
 - `totalCreditTco2e` มาจาก `awd`/water-management-category เท่านั้น — **ห้าม**คำนวณจาก `gas.ch4Ppm`/`gas.co2Ppm`
 - `thresholdsCm` (รวม `awdTarget`) ต้องมาจาก response นี้เสมอ — frontend ไม่ hardcode
 - `awd.sensorOffsetCm` ต้องมาจาก `device.sensorOffsetCm` จริง (ส่วนที่ 2)
+- `creditIsInternalApproximation`/`creditDisclaimer` ต้องมาด้วยเสมอ (เหมือน `gas.disclaimer`) — ห้าม
+  นำเสนอเป็นตัวเลขที่ยื่น TGO ได้จริง
 
 ### `GET /v1/plots/:plotId/awd-cycles`
 ประวัติรอบ AWD: `{ "data": [{ "id", "cycleNumber", "phase", "startTime", "endTime", "waterManagementCategory", "sfWApplied", "status", "dataQualityCoveragePct" }] }`
@@ -162,6 +177,14 @@ design เลย เป็นงานถัดไปที่ต้อง scope
 บันทึก milestone. Body: `{ "milestoneType": "tillering", "recordedDate": "2026-07-24T10:00:00.000Z" }`
 `milestoneType`: `seedling` | `tillering` | `booting` | `heading` | `harvest`
 Backend ดึง `co2Ppm`/`ch4Ppm`/`soilMoisturePct`/`waterLevelCm` ล่าสุดของ device มาใส่อัตโนมัติ
+
+**เมื่อ `milestoneType === 'harvest'`:** ต้อง trigger การคำนวณเครดิตจริงครั้งสุดท้าย (ส่วนที่ 5) แล้ว
+"แช่แข็ง" ไว้ที่ `season` (`finalCreditTco2e`, `finalizedAt`, `status='completed'`) — ต้อง idempotent
+(เรียกซ้ำแล้วไม่คำนวณซ้ำ ไม่สร้างข้อมูลซ้ำ)
+
+**ต้องเช็ค ownership ก่อนเสมอ:** endpoint นี้ต้องยืนยันว่า `season` เป็นของ `plot` ที่ผู้ใช้คนนี้เป็นเจ้าของ
+จริง (`plot.farmerUserId === req.userId`) ก่อนบันทึกอะไรทั้งสิ้น — โดยเฉพาะ `harvest` ที่ตอนนี้เป็น
+action ที่ **แก้กลับไม่ได้** (แช่แข็งเครดิตถาวร) ถ้าไม่เช็คจะมีคนไปกด harvest ให้ season ของคนอื่นได้
 
 ### Admin — **ยังไม่มีอยู่จริงเลย ต้องสร้างใหม่ทั้งหมด**
 
@@ -221,26 +244,44 @@ carbonCreditsPerSeason = tco2ePerSeason * (1 - Ud)     // = tco2ePerSeason * 0.8
 `roaKgPerRai` (อัตราการใส่วัสดุอินทรีย์) ยังไม่มี field เฉพาะใน schema — mock server ใช้
 `fertilizerAmountKgPerRai` เป็น proxy ชั่วคราว ควรออกแบบ field แยกให้ถูกต้อง ไม่ผูกกับปุ๋ยเคมีปนกัน
 
-### ⚠️ นี่คือ "ค่าประมาณ" ไม่ใช่เครดิตจริง
+### ⚠️ `/credit-estimate` คือ "ค่าประมาณล่วงหน้า" ไม่ใช่เครดิตจริง — แยกจาก `dashboard.totalCreditTco2e`
 
-สูตรข้างบนคำนวณจาก **baseline เพียงอย่างเดียว** — หลักการคำนวณเครดิตจริงคือ:
+สูตรข้างบน (`/credit-estimate`) คำนวณจาก **baseline เพียงอย่างเดียว** — เป็นการคาดการณ์ล่วงหน้าตอน
+สมัคร ไม่ใช่ผลจริงจากฤดูกาลนั้น หลักการคำนวณเครดิตจริงคือ:
 
 ```
 ER = (Baseline - Project - N2O) × (1 - Ud)
 ```
 
-ต้องมีค่า **Project** (ปริมาณปล่อยจริงที่วัดได้ตลอดฤดูกาล จากหมวดหมู่น้ำจริงทุก AWD cycle) มาหักลบกับ
-Baseline — **ส่วนนี้ยังไม่มีการออกแบบ/implement เลยที่ไหน** ดังนั้นมีเครดิต 2 ระดับที่ต้องแยกกันชัด:
+`dashboard.totalCreditTco2e` implement ตามหลักการนี้แล้ว (mock server, ดู
+`docs/superpowers/specs/2026-07-26-real-season-credit-calculation-design.md` สำหรับ design เต็ม) — มี
+เครดิต 2 ระดับที่ต้องแยกกันชัด:
 
 | | สถานะ | คำนวณจาก |
 |---|---|---|
 | 1. ค่าประมาณล่วงหน้า (`/credit-estimate`) | ทำแล้ว | Baseline อย่างเดียว, ไม่มี N2O, ไม่มี Project จริง |
-| 2. เครดิตจริงสิ้นสุดฤดู (`dashboard.totalCreditTco2e`) | **ยังไม่มี design เลย** ปัจจุบัน hardcode `0` | Baseline − Project (จาก AWD cycle จริงตลอดฤดู) − N2O |
+| 2. เครดิตจริงสิ้นสุดฤดู (`dashboard.totalCreditTco2e`) | **ทำแล้ว** | Baseline − Project (จาก AWD cycle จริงตลอดฤดู) − N2O |
 
 Response ของ `/credit-estimate` ต้องมี `isRoughEstimate: true` และ `disclaimer` เสมอ (ดูตัวอย่างส่วนที่ 3)
+Response ของ `dashboard` ต้องมี `creditIsInternalApproximation: true` และ `creditDisclaimer` เสมอเช่นกัน
 
-**N2O:** ยังไม่มีจุดเก็บข้อมูลปุ๋ยไนโตรเจนจริงจากเกษตรกร ใช้ default ไปก่อนได้ แต่ต้องระบุเป็นข้อจำกัดตรงๆ
-เวลายื่นเอกสารให้ TGO ไม่ใช่นำเสนอเป็นค่าจริง
+**Project (ระดับ 2) คำนวณยังไง:** ดึง telemetry ทั้งฤดู (`Season.seedDate` ถึงตอนนี้/ถึงวัน harvest) มา
+"ตัดรอบ AWD" — นับจำนวนครั้งที่ระดับน้ำลงต่ำกว่า `awdTarget` (-15ซม.) 2 ค่าติดกัน (กัน sensor noise) แล้ว
+กลับขึ้นมาขังน้ำเหนือ `soilSurface` (0ซม.) 2 ค่าติดกันอีกครั้ง (ปิดรอบสมบูรณ์) จำนวนรอบที่ปิดสมบูรณ์
+จัดหมวดหมู่ทั้งฤดูเป็น 1 ค่า (เหมือน baseline): 0 รอบ = `continuous_flooding`, 1 รอบ = `single_drainage`,
+2+ รอบ = `multiple_drainage` แล้วใช้หมวดหมู่นี้แทน `baselineWaterMgmt` ในสูตรเดียวกันด้านบน (SFP/SFo ใช้
+ค่า baseline เดิมทั้งคู่) เพื่อได้ `Project_tco2e` มาหักลบกับ `Baseline_tco2e`
+
+**N2O:**
+```
+N2O_tco2e = fertilizerNKgPerRai × 0.46(สมมติ% ไนโตรเจนปุ๋ยยูเรีย) × areaRai × EF1(0.003) × 44/28 × GWP_N2O(273) / 1000
+```
+`EF1=0.003` (kgN2O-N/kgN, IPCC 2019 Refinement นาข้าว) และ `GWP_N2O=273` (IPCC AR6) เป็น default ที่
+**ยังไม่ยืนยันกับ TGO** เหมือน `GWP_CH4` — ต้องระบุเป็นข้อจำกัดตรงๆ เวลายื่นเอกสารให้ TGO ไม่ใช่นำเสนอเป็น
+ค่าจริง `fertilizerNKgPerRai` มาจาก `POST /confirm` (ส่วนที่ 3) — ต้อง validate เป็น `0 ≤ x ≤ 200`
+
+**สำคัญ — ผลลัพธ์สุดท้ายต้อง floor ที่ 0 เสมอ** (`Math.max(0, totalCreditTco2e)`) ทั้งค่า live (ระหว่างฤดู)
+และค่า frozen (หลังเก็บเกี่ยว) — ไม่งั้น farmer จะเห็นเครดิตติดลบ (แปลงเป็นบาทติดลบในหน้า dashboard)
 
 ---
 
@@ -248,6 +289,11 @@ Response ของ `/credit-estimate` ต้องมี `isRoughEstimate: true`
 
 - ความหมาย `Telemetry.status` (swagger จริงบอก `type: string, format: binary` — mock ใช้ string `"[1]"`)
   ยังไม่ใช้ใน response ไหนข้างบน ต้องตกลง encoding ให้ตรงกันถ้าจะใช้จริง
-- ค่า `GWP_CH4 = 27` ต้องยืนยันกับค่าที่ อบก. ประกาศใช้จริงสำหรับ T-VER
-- `SEASON_DAYS = 120` ควรพิจารณาคำนวณจาก `seedDate` ถึงวันเก็บเกี่ยวจริงแทนค่าคงที่
-- ระดับ 2 "เครดิตจริงสิ้นสุดฤดู" (ส่วนที่ 5) — ยังไม่มี design เลย ต้องเปิด spec แยกต่างหากเมื่อพร้อม
+- ค่า `GWP_CH4 = 27`, `GWP_N2O = 273`, `EF1 = 0.003` ต้องยืนยันกับค่าที่ อบก. ประกาศใช้จริงสำหรับ T-VER
+- `SEASON_DAYS = 120` (ใช้เฉพาะ `/credit-estimate` ตอนยังไม่รู้ความยาวฤดูจริง) ระดับ 2 (`dashboard`) ใช้
+  วันจริงจาก `seedDate` แล้ว ไม่ใช้ค่าคงที่นี้
+- สมมติฐาน `chemicalNPercent = 0.46` (ปุ๋ยเคมีเป็นยูเรีย 46-0-0) — เกษตรกรอาจใช้สูตรปุ๋ยอื่น
+- `SFP`/`SFo` ของฤดูปัจจุบัน (ระดับ 2) ใช้ค่า baseline เดิมทั้งคู่ — ยังไม่มีจุดเก็บข้อมูลว่าฤดูนี้ต่างจาก
+  baseline ในสองมิตินี้หรือไม่ ถ้าต้องการแม่นขึ้นอีกต้องเก็บข้อมูลเพิ่มเป็น sub-project ถัดไป
+- ระดับ 2 เป็น "ค่าประมาณดีขึ้น" ระดับ internal เท่านั้น ไม่ใช่ระดับยื่น TGO — ดู
+  `docs/superpowers/specs/2026-07-26-real-season-credit-calculation-design.md` สำหรับรายละเอียด/ข้อจำกัด
