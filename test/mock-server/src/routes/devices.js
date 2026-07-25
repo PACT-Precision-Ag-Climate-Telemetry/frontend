@@ -19,11 +19,17 @@ function toDeviceJson(d) {
 }
 
 router.get('/', requireSession, async (req, res) => {
-  const links = await prisma.userDevice.findMany({
+  // Return devices linked to this user, plus devices with no UserDevice link to anyone yet
+  // (unclaimed) — so a freshly-registered user has something to pick from and self-claim via
+  // POST /:plotId/confirm. See task-19 cross-task fix (Task 2/Task 3 gap found during Task 19).
+  const myLinks = await prisma.userDevice.findMany({
     where: { userId: req.userId },
     include: { device: true },
   })
-  res.json({ data: links.map((l) => toDeviceJson(l.device)) })
+  const myDeviceIds = new Set(myLinks.map((l) => l.deviceId))
+  const allDevices = await prisma.device.findMany({ include: { userDevices: true } })
+  const visible = allDevices.filter((d) => myDeviceIds.has(d.id) || d.userDevices.length === 0)
+  res.json({ data: visible.map(toDeviceJson) })
 })
 
 router.get('/:deviceId/telemetry/latest', requireSession, async (req, res) => {

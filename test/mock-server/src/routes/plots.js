@@ -70,6 +70,15 @@ router.post('/:plotId/confirm', requireSession, async (req, res) => {
     return res.status(400).json({ message: 'อุปกรณ์นี้ถูกผูกกับแปลงอื่นแล้ว' })
   }
 
+  // Self-claim: if this device has never been linked to this user via UserDevice, create the
+  // link now. Otherwise a freshly-registered user could never pass GET /v1/user/devices'
+  // ownership check on subsequent calls, and no other route ever creates this link for new
+  // users (seed.js only links the pre-seeded demo user/device pair). See task-19 cross-task fix.
+  const existingLink = await prisma.userDevice.findFirst({ where: { userId: req.userId, deviceId } })
+  if (!existingLink) {
+    await prisma.userDevice.create({ data: { userId: req.userId, deviceId } })
+  }
+
   await prisma.plot.update({
     where: { id: req.params.plotId },
     data: { deviceId, status: 'active' },
