@@ -1,29 +1,76 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
+import { useAuth } from '../state/AuthContext.jsx'
 
 export default function Login() {
   const navigate = useNavigate()
+  const { googleLogin, loginWithEmail, registerWithEmail } = useAuth()
 
-  // Tab: 'login' | 'register'
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const [tab, setTab] = useState('login')
 
-  // Login form state
-  const [loginUsername, setLoginUsername] = useState('')
+  const [loginEmail, setLoginEmail] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
-
-  // Register form state
-  const [regUsername, setRegUsername] = useState('')
+  const [regEmail, setRegEmail] = useState('')
   const [regPassword, setRegPassword] = useState('')
-  const [regFirstName, setRegFirstName] = useState('')
-  const [regLastName, setRegLastName] = useState('')
+  const [regName, setRegName] = useState('')
 
-  // โครงหน้าจอเปล่า — ยังไม่มี auth logic จริง กด submit แล้วไปหน้าถัดไปในลำดับ flow ตรงๆ
-  const goNext = () => navigate('/register/step-1')
+  useEffect(() => {
+    if (sessionStorage.getItem('agricarbon_expired') === '1') {
+      setError('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่')
+      sessionStorage.removeItem('agricarbon_expired')
+    }
+  }, [])
 
-  const handleGoogleCredential = () => goNext()
-  const handlePasswordLogin = (e) => { e.preventDefault(); goNext() }
-  const handlePasswordRegister = (e) => { e.preventDefault(); goNext() }
+  const handleGoogleCredential = async (credentialResponse) => {
+    if (!credentialResponse?.credential) {
+      setError('ไม่ได้รับ credential จาก Google กรุณาลองใหม่')
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      await googleLogin(credentialResponse.credential)
+      navigate('/', { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleEmailLogin = async (e) => {
+    e.preventDefault()
+    if (!loginEmail || !loginPassword) { setError('กรุณากรอกอีเมลและรหัสผ่าน'); return }
+    setLoading(true)
+    setError('')
+    try {
+      await loginWithEmail(loginEmail, loginPassword)
+      navigate('/', { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleEmailRegister = async (e) => {
+    e.preventDefault()
+    if (!regEmail || !regPassword) { setError('กรุณากรอกอีเมลและรหัสผ่าน'); return }
+    if (regPassword.length < 6) { setError('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร'); return }
+    setLoading(true)
+    setError('')
+    try {
+      await registerWithEmail({ email: regEmail, password: regPassword, name: regName || regEmail })
+      navigate('/', { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
@@ -34,147 +81,91 @@ export default function Login() {
           <div className="inline-flex items-center gap-1.5 bg-white/15 rounded-[20px] px-3 py-1 text-xs font-bold text-white/90 mb-3">
             Premium T-VER (T-VER-P-METH-13-08) Carbon Credit
           </div>
-          <div className="text-[28px] font-extrabold text-white leading-tight mb-2">
-            เข้าสู่ระบบ<br />AgriCarbon
-          </div>
-          <div className="text-sm text-white/80 leading-relaxed">
-            ระบบบันทึกและรับรองคาร์บอนเครดิต<br />
-            จากการทำนาเปียกสลับแห้ง (AWD)
-          </div>
+          <div className="text-[28px] font-extrabold text-white leading-tight mb-2">เข้าสู่ระบบ<br />AgriCarbon</div>
+          <div className="text-sm text-white/80 leading-relaxed">ระบบบันทึกและรับรองคาร์บอนเครดิต<br />จากการทำนาเปียกสลับแห้ง (AWD)</div>
         </div>
 
         <div className="content">
           <div className="h-2" />
+          {error && (
+            <div className="bg-err-cont border-[1.5px] border-error rounded-2xl p-3.5 mb-3.5 text-sm font-bold text-error">{error}</div>
+          )}
 
-          {/* Google Login */}
           <div className="card">
             <div className="sec-head" style={{ paddingTop: 0 }}>เข้าสู่ระบบด้วย Google</div>
-            <div className="text-xs text-on-surf-var mb-4">
-              ใช้บัญชี Google เพื่อเข้าสู่ระบบหรือลงทะเบียน
-            </div>
-            <GoogleLogin
-              onSuccess={handleGoogleCredential}
-              onError={() => {}}
-              text="continue_with"
-              shape="rectangular"
-              width="320"
-            />
+            <div className="text-xs text-on-surf-var mb-4">ใช้บัญชี Google เพื่อเข้าสู่ระบบหรือลงทะเบียน</div>
+            {loading ? (
+              <button className="btn" disabled>กำลังเข้าสู่ระบบ...</button>
+            ) : (
+              <GoogleLogin
+                onSuccess={handleGoogleCredential}
+                onError={() => setError('เข้าสู่ระบบด้วย Google ไม่สำเร็จ กรุณาลองใหม่')}
+                text="continue_with"
+                shape="rectangular"
+                width="320"
+              />
+            )}
           </div>
 
-          {/* Divider */}
           <div className="flex items-center gap-3 my-4">
             <div className="flex-1 h-px bg-surf-var" />
             <span className="text-xs text-on-surf-var font-bold">หรือ</span>
             <div className="flex-1 h-px bg-surf-var" />
           </div>
 
-          {/* Username/Password Tabs */}
           <div className="card">
-            {/* Tab buttons */}
             <div className="flex gap-2 mb-4">
               <button
-                onClick={() => setTab('login')}
+                onClick={() => { setTab('login'); setError('') }}
                 className="flex-1 py-2.5 rounded-2xl text-sm font-extrabold cursor-pointer transition-colors"
-                style={{
-                  background: tab === 'login' ? '#0f5238' : 'transparent',
-                  color: tab === 'login' ? 'white' : '#0f5238',
-                  border: tab === 'login' ? 'none' : '2px solid #0f5238',
-                }}
-              >
-                เข้าสู่ระบบ
-              </button>
+                style={{ background: tab === 'login' ? '#0f5238' : 'transparent', color: tab === 'login' ? 'white' : '#0f5238', border: tab === 'login' ? 'none' : '2px solid #0f5238' }}
+              >เข้าสู่ระบบ</button>
               <button
-                onClick={() => setTab('register')}
+                onClick={() => { setTab('register'); setError('') }}
                 className="flex-1 py-2.5 rounded-2xl text-sm font-extrabold cursor-pointer transition-colors"
-                style={{
-                  background: tab === 'register' ? '#0f5238' : 'transparent',
-                  color: tab === 'register' ? 'white' : '#0f5238',
-                  border: tab === 'register' ? 'none' : '2px solid #0f5238',
-                }}
-              >
-                สมัครสมาชิก
-              </button>
+                style={{ background: tab === 'register' ? '#0f5238' : 'transparent', color: tab === 'register' ? 'white' : '#0f5238', border: tab === 'register' ? 'none' : '2px solid #0f5238' }}
+              >สมัครสมาชิก</button>
             </div>
 
-            {/* Login form */}
             {tab === 'login' && (
-              <form onSubmit={handlePasswordLogin}>
+              <form onSubmit={handleEmailLogin}>
                 <div className="mb-3">
-                  <label className="text-xs font-bold text-on-surf-var mb-1 block">ชื่อผู้ใช้</label>
-                  <input
-                    type="text"
-                    value={loginUsername}
-                    onChange={(e) => setLoginUsername(e.target.value)}
-                    placeholder="กรอกชื่อผู้ใช้"
-                    className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
-                    autoComplete="username"
-                  />
+                  <label className="text-xs font-bold text-on-surf-var mb-1 block">อีเมล</label>
+                  <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="กรอกอีเมล" className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
+                    disabled={loading} autoComplete="email" />
                 </div>
                 <div className="mb-4">
                   <label className="text-xs font-bold text-on-surf-var mb-1 block">รหัสผ่าน</label>
-                  <input
-                    type="password"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="กรอกรหัสผ่าน"
-                    className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
-                    autoComplete="current-password"
-                  />
+                  <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="กรอกรหัสผ่าน" className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
+                    disabled={loading} autoComplete="current-password" />
                 </div>
-                <button type="submit" className="btn w-full">
-                  เข้าสู่ระบบ →
-                </button>
+                <button type="submit" className="btn w-full" disabled={loading}>{loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ →'}</button>
               </form>
             )}
 
-            {/* Register form */}
             {tab === 'register' && (
-              <form onSubmit={handlePasswordRegister}>
+              <form onSubmit={handleEmailRegister}>
                 <div className="mb-3">
-                  <label className="text-xs font-bold text-on-surf-var mb-1 block">ชื่อผู้ใช้ <span className="text-error">*</span></label>
-                  <input
-                    type="text"
-                    value={regUsername}
-                    onChange={(e) => setRegUsername(e.target.value)}
-                    placeholder="อย่างน้อย 3 ตัวอักษร"
+                  <label className="text-xs font-bold text-on-surf-var mb-1 block">อีเมล <span className="text-error">*</span></label>
+                  <input type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)}
                     className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
-                    autoComplete="username"
-                  />
+                    disabled={loading} autoComplete="email" />
                 </div>
                 <div className="mb-3">
                   <label className="text-xs font-bold text-on-surf-var mb-1 block">รหัสผ่าน <span className="text-error">*</span></label>
-                  <input
-                    type="password"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="อย่างน้อย 6 ตัวอักษร"
-                    className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
-                    autoComplete="new-password"
-                  />
-                </div>
-                <div className="mb-3">
-                  <label className="text-xs font-bold text-on-surf-var mb-1 block">ชื่อ (ไม่บังคับ)</label>
-                  <input
-                    type="text"
-                    value={regFirstName}
-                    onChange={(e) => setRegFirstName(e.target.value)}
-                    placeholder="ชื่อจริง"
-                    className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
-                  />
+                  <input type="password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)}
+                    placeholder="อย่างน้อย 6 ตัวอักษร" className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
+                    disabled={loading} autoComplete="new-password" />
                 </div>
                 <div className="mb-4">
-                  <label className="text-xs font-bold text-on-surf-var mb-1 block">นามสกุล (ไม่บังคับ)</label>
-                  <input
-                    type="text"
-                    value={regLastName}
-                    onChange={(e) => setRegLastName(e.target.value)}
-                    placeholder="นามสกุล"
+                  <label className="text-xs font-bold text-on-surf-var mb-1 block">ชื่อ-นามสกุล (ไม่บังคับ)</label>
+                  <input type="text" value={regName} onChange={(e) => setRegName(e.target.value)}
                     className="w-full h-[48px] px-4 rounded-2xl border-[1.5px] border-surf-var bg-white text-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
-                  />
+                    disabled={loading} />
                 </div>
-                <button type="submit" className="btn w-full">
-                  สมัครสมาชิก →
-                </button>
+                <button type="submit" className="btn w-full" disabled={loading}>{loading ? 'กำลังสมัครสมาชิก...' : 'สมัครสมาชิก →'}</button>
               </form>
             )}
           </div>
