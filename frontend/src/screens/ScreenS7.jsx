@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import BottomNav from '../components/ui/BottomNav.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
 import { getDashboard, getMilestones, recordMilestone } from '../api/client.js'
@@ -9,9 +9,12 @@ export default function ScreenS7({ showToast }) {
   const [seasonId, setSeasonId] = useState(null)
   const [milestones, setMilestones] = useState([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [retryTick, setRetryTick] = useState(0)
+  const seasonIdRef = useRef(seasonId)
+  seasonIdRef.current = seasonId
 
   const milestoneDefs = [
     { type: 'seedling', label: 'ระยะกล้า', description: 'เริ่มงอก 7-10 วันหลังหว่าน', advice: 'รักษาระดับน้ำ 3-5 ซม.' },
@@ -22,27 +25,29 @@ export default function ScreenS7({ showToast }) {
   ]
 
   useEffect(() => {
-    async function fetchData() {
-      setLoading(true)
-      setError(null)
+    async function fetchData(isInitial) {
+      if (isInitial) { setLoading(true); setError(null) } else { setRefreshing(true) }
       try {
         const pid = currentPlotId || authPlots?.[0]?.id
-        if (!pid) { setError('ไม่พบแปลงนา กรุณาเลือกแปลงนาก่อน'); setLoading(false); return }
+        if (!pid) {
+          if (isInitial) setError('ไม่พบแปลงนา กรุณาเลือกแปลงนาก่อน')
+          return
+        }
 
-        let sid = seasonId
+        let sid = seasonIdRef.current
         if (!sid) {
           const dash = await getDashboard(pid).catch(() => null)
           if (dash?.seasonId) { sid = dash.seasonId; setSeasonId(sid) }
         }
         if (sid) setMilestones(await getMilestones(sid).catch(() => []))
       } catch (e) {
-        setError(e.message)
+        if (isInitial) setError(e.message)
       } finally {
-        setLoading(false)
+        if (isInitial) setLoading(false); else setRefreshing(false)
       }
     }
-    fetchData()
-    const interval = setInterval(fetchData, 5000)
+    fetchData(true)
+    const interval = setInterval(() => fetchData(false), 5000)
     return () => clearInterval(interval)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [retryTick])
