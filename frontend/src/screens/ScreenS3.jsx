@@ -5,6 +5,7 @@ import StepBar from '../components/ui/StepBar.jsx'
 import DropdownTrigger from '../components/ui/DropdownTrigger.jsx'
 import BottomSheet from '../components/ui/BottomSheet.jsx'
 import Chip, { ChipGrid } from '../components/ui/Chip.jsx'
+import WizardShell from '../components/layout/WizardShell.jsx'
 import { useOnboarding } from '../state/OnboardingContext.jsx'
 import { SHEET_DATA } from '../data/sheetData.js'
 
@@ -29,7 +30,8 @@ export default function ScreenS3({ showToast }) {
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+    <WizardShell currentStep="prep">
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
       <TopBar onBack={() => navigate('/register/step-2')} />
       <div className="scroll-area">
         <StepBar currentStep="prep" />
@@ -108,6 +110,7 @@ export default function ScreenS3({ showToast }) {
         onSelect={handleSelect}
         onClose={() => setSheet(null)}
       />
-    </div>
+      </div>
+    </WizardShell>
   )
 }
