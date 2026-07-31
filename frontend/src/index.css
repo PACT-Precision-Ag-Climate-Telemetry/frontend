@@ -65,9 +65,9 @@
   .nav-btn.active { @apply bg-primary-light; }
   .nav-btn.active span { @apply text-primary font-extrabold; }
   .nav-btn:active { @apply scale-95; }
-  .overlay { @apply absolute inset-0 z-[200] hidden bg-black/45; }
+  .overlay { @apply absolute md:fixed inset-0 z-[200] hidden bg-black/45; }
   .overlay.open { @apply block; }
-  .sheet { @apply absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl flex flex-col animate-sheet-up; max-height: 72%; }
+  .sheet { @apply absolute md:fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl flex flex-col animate-sheet-up; max-height: 72%; }
   .sheet-handle { @apply w-9 h-1 bg-surf-var rounded-[2px] mx-auto mt-3 mb-1 shrink-0; }
   .sheet-title { @apply text-base font-extrabold text-on-surface px-5 pt-2 pb-3 shrink-0 border-b border-surf-var; }
   .sheet-list { @apply overflow-y-auto flex-1 py-2 pb-6; }
@@ -75,7 +75,7 @@
   .sheet-item:active { @apply bg-primary-light; }
   .sheet-item.sel { @apply bg-primary-light text-primary font-extrabold; }
   .sheet-item .check { @apply ml-auto text-primary font-extrabold text-base; }
-  .toast { @apply absolute bottom-[90px] left-1/2 -translate-x-1/2 translate-y-3 bg-[rgba(15,82,56,0.95)] text-white px-5 py-2.5 rounded-3xl text-sm font-bold opacity-0 transition-all z-[300] whitespace-nowrap; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+  .toast { @apply absolute md:fixed bottom-[90px] left-1/2 -translate-x-1/2 translate-y-3 bg-[rgba(15,82,56,0.95)] text-white px-5 py-2.5 rounded-3xl text-sm font-bold opacity-0 transition-all z-[300] whitespace-nowrap; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
   .toast.show { @apply opacity-100 translate-y-0; }
   .loc-pin-icon { @apply w-12 h-12 rounded-3xl bg-primary-light flex items-center justify-center text-xl shrink-0; }
   .loc-name { @apply text-base font-extrabold text-on-surface; }

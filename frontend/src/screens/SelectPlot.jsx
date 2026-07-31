@@ -20,17 +20,21 @@ export default function SelectPlot() {
 
   if (loading) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <div className="flex items-center justify-center h-40 text-on-surf-var text-sm">กำลังโหลด...</div>
-      </div>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+          <div className="flex items-center justify-center h-40 text-on-surf-var text-sm">กำลังโหลด...</div>
+        </div>
+      </AppShell>
     )
   }
 
   if (!plots || plots.length === 0) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <ErrorState message="ไม่พบแปลงนาของท่าน" onRetry={refreshPlots} />
-      </div>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+          <ErrorState message="ไม่พบแปลงนาของท่าน" onRetry={refreshPlots} />
+        </div>
+      </AppShell>
     )
   }
 

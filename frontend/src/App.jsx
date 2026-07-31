@@ -77,9 +77,15 @@ function AppInner() {
   // wizard (login/register/*) uses WizardShell's split-screen — so all of them render full-width
   // instead of inside the phone-mockup frame. The `.phone-shell` else branch below is now only
   // ever reached by the momentary `/` root-redirect render and any unmatched path.
+  // `md:min-h-screen` (not unconditional): the farmer app's AppShell and the onboarding
+  // wizard's WizardShell each already force their own >=100dvh height at every width, so this
+  // outer wrapper's min-height is redundant for them. AdminDashboard is the exception — its
+  // AppShell content-wrapper intentionally sizes to actual content at mobile (see AppShell.jsx)
+  // so short admin tabs don't scroll past their content; forcing min-height here unconditionally
+  // would silently reintroduce that same dead-scroll-space bug one level up.
   if (usesPlainWrapper) {
     return (
-      <div className="relative min-h-screen bg-surface">
+      <div className="relative md:min-h-screen bg-surface">
         {routes}
         <Toast message={toast.message} show={toast.show} onDone={hideToast} />
       </div>

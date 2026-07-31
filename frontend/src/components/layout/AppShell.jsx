@@ -1,9 +1,9 @@
 // frontend/src/components/layout/AppShell.jsx
 export default function AppShell({ navItems, activeKey, brandTitle, footer, showMobileNav = true, children }) {
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
+    <div className="md:min-h-screen flex flex-col md:flex-row">
       <nav
-        className={`shrink-0 bg-white border-b-[1.5px] md:border-b-0 md:border-r-[1.5px] border-surf-var md:w-56 md:min-h-screen md:flex md:flex-col ${showMobileNav ? '' : 'hidden md:flex'}`}
+        className={`order-2 md:order-1 shrink-0 bg-white border-b-[1.5px] md:border-b-0 md:border-r-[1.5px] border-surf-var md:w-56 md:min-h-screen md:flex md:flex-col ${showMobileNav ? '' : 'hidden md:flex'}`}
       >
         <div className="hidden md:block px-5 py-6">
           <div className="text-xl font-extrabold text-primary">{brandTitle}</div>
@@ -33,8 +33,16 @@ export default function AppShell({ navItems, activeKey, brandTitle, footer, show
 
       {/* `relative` + explicit min-height gives this the containing block each screen's own
           `absolute inset-0` root div needs — without it, that positioning would resolve against
-          this whole flex row (including the sidebar) instead of just this column. */}
-      <div className="relative w-full overflow-y-auto md:flex-1 md:min-w-0" style={{ minHeight: '100dvh' }}>
+          this whole flex row (including the sidebar) instead of just this column. Every current
+          `showMobileNav={false}` consumer (SelectPlot, ScreenS6/7/8) roots its children in
+          `absolute inset-0` and needs that containing-block height at ALL widths, mobile
+          included — dropping it at mobile collapses the containing block (and the absolutely
+          positioned child) to 0 height. `showMobileNav={true}` consumers (AdminDashboard) render
+          normal in-flow content instead, so forcing 100dvh there at mobile just adds dead scroll
+          space below short content — for that case the height should only be forced at desktop. */}
+      <div
+        className={`order-1 md:order-2 relative w-full overflow-y-auto md:flex-1 md:min-w-0 md:min-h-[100dvh] ${showMobileNav ? '' : 'min-h-[100dvh]'}`}
+      >
         {children}
       </div>
     </div>
