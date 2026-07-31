@@ -1,10 +1,19 @@
 ﻿import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/ui/BottomNav.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
 import { getDashboard, getMilestones, recordMilestone } from '../api/client.js'
 import ErrorState from '../components/ui/ErrorState.jsx'
+import AppShell from '../components/layout/AppShell.jsx'
+
+const NAV_ITEMS = (navigate) => [
+  { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
+  { key: 'milestones', label: 'การเจริญเติบโต', onClick: () => navigate('/milestones') },
+  { key: 'my-plots', label: 'แปลงของฉัน', onClick: () => navigate('/my-plots') },
+]
 
 export default function ScreenS7({ showToast }) {
+  const navigate = useNavigate()
   const { currentPlotId, plots: authPlots } = useAuth()
   const [seasonId, setSeasonId] = useState(null)
   const [milestones, setMilestones] = useState([])
@@ -76,28 +85,33 @@ export default function ScreenS7({ showToast }) {
 
   if (loading) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังโหลดข้อมูล...</div>
-      </div>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="milestones" brandTitle="AgriCarbon" showMobileNav={false}>
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+          <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังโหลดข้อมูล...</div>
+        </div>
+      </AppShell>
     )
   }
   if (error) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); setRetryTick((t) => t + 1) }} />
-      </div>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="milestones" brandTitle="AgriCarbon" showMobileNav={false}>
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+          <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); setRetryTick((t) => t + 1) }} />
+        </div>
+      </AppShell>
     )
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-      <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
-        <div className="text-sm font-bold text-on-surf-var">นาปี 2569</div>
-      </div>
+    <AppShell navItems={NAV_ITEMS(navigate)} activeKey="milestones" brandTitle="AgriCarbon" showMobileNav={false}>
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+        <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
+          <div className="text-sm font-bold text-on-surf-var">นาปี 2569</div>
+        </div>
 
-      <div className="scroll-area">
-        <div className="p-4 pb-4">
+        <div className="scroll-area">
+          <div className="p-4 pb-4 md:max-w-2xl md:mx-auto md:pt-8">
           {/* Progress bar */}
           <div className="bg-white rounded-[20px] p-5 mb-3.5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
             <div className="text-sm font-extrabold text-on-surface mb-2">ความคืบหน้าฤดูกาล</div>
@@ -163,10 +177,11 @@ export default function ScreenS7({ showToast }) {
               🎉 ครบทุกระยะ — พร้อมเก็บเกี่ยว!
             </div>
           )}
+          </div>
         </div>
-      </div>
 
-      <BottomNav active="milestones" />
-    </div>
+        <BottomNav active="milestones" />
+      </div>
+    </AppShell>
   )
 }
