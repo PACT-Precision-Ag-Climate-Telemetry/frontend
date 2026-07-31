@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/ui/TopBar.jsx'
 import StepBar from '../components/ui/StepBar.jsx'
 import ErrorState from '../components/ui/ErrorState.jsx'
+import WizardShell from '../components/layout/WizardShell.jsx'
 import { useOnboarding } from '../state/OnboardingContext.jsx'
 import { createPlot, getCreditEstimate } from '../api/client.js'
 
@@ -74,17 +75,20 @@ export default function ScreenS4({ showToast }) {
 
   if (error) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <TopBar onBack={() => navigate('/register/step-3')} />
-        <ErrorState message={error} onRetry={fetchEstimate} />
-      </div>
+      <WizardShell currentStep="confirm">
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+          <TopBar onBack={() => navigate('/register/step-3')} />
+          <ErrorState message={error} onRetry={fetchEstimate} />
+        </div>
+      </WizardShell>
     )
   }
 
   const e = estimate || { estimatedTco2ePerSeason: 0, carbonCreditsPerSeason: 0, areaRai: parseFloat(state.area) || 15 }
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+    <WizardShell currentStep="confirm">
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
       <TopBar onBack={() => navigate('/register/step-3')} />
       <div className="scroll-area">
         <StepBar currentStep="confirm" />
@@ -132,6 +136,7 @@ export default function ScreenS4({ showToast }) {
         <button className="btn" onClick={() => navigate('/register/step-5')} disabled={loading}>{loading ? 'กำลังเชื่อมต่อ...' : 'ยืนยันและเริ่มฤดูกาล'}</button>
         <button className="btn btn-outline" onClick={() => navigate('/register/step-3')}>← แก้ไขข้อมูล</button>
       </div>
-    </div>
+      </div>
+    </WizardShell>
   )
 }
