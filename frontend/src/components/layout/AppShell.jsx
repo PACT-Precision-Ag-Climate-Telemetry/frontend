@@ -1,7 +1,7 @@
 // frontend/src/components/layout/AppShell.jsx
 export default function AppShell({ navItems, activeKey, brandTitle, footer, showMobileNav = true, children }) {
   return (
-    <div className="min-h-screen md:flex">
+    <div className="min-h-screen flex flex-col md:flex-row">
       <nav
         className={`shrink-0 bg-white border-b-[1.5px] md:border-b-0 md:border-r-[1.5px] border-surf-var md:w-56 md:min-h-screen md:flex md:flex-col ${showMobileNav ? '' : 'hidden md:flex'}`}
       >
@@ -34,7 +34,7 @@ export default function AppShell({ navItems, activeKey, brandTitle, footer, show
       {/* `relative` + explicit min-height gives this the containing block each screen's own
           `absolute inset-0` root div needs — without it, that positioning would resolve against
           this whole flex row (including the sidebar) instead of just this column. */}
-      <div className="relative w-full md:flex-1 md:min-w-0 md:overflow-y-auto" style={{ minHeight: '100dvh' }}>
+      <div className="relative w-full overflow-y-auto md:flex-1 md:min-w-0" style={{ minHeight: '100dvh' }}>
         {children}
       </div>
     </div>
