@@ -50,7 +50,8 @@ function AppInner() {
     || location.pathname.startsWith('/dashboard/')
     || location.pathname === '/milestones'
     || location.pathname === '/my-plots'
-  const usesPlainWrapper = isAdminPath || isAppPath
+  const isWizardPath = location.pathname === '/login' || location.pathname.startsWith('/register/')
+  const usesPlainWrapper = isAdminPath || isAppPath || isWizardPath
 
   const routes = (
     <Routes>
@@ -71,9 +72,11 @@ function AppInner() {
     </Routes>
   )
 
-  // Admin and the farmer app (dashboard/milestones/my-plots/select-plot) are desktop-capable —
-  // they render full-width instead of inside the phone-mockup frame the one-time onboarding
-  // wizard still uses (until Phase 2 of docs/superpowers/plans/2026-07-31-farmer-desktop-layout.md).
+  // Every named route now provides its own desktop layout: admin and the farmer app
+  // (dashboard/milestones/my-plots/select-plot) use AppShell's sidebar, and the onboarding
+  // wizard (login/register/*) uses WizardShell's split-screen — so all of them render full-width
+  // instead of inside the phone-mockup frame. The `.phone-shell` else branch below is now only
+  // ever reached by the momentary `/` root-redirect render and any unmatched path.
   if (usesPlainWrapper) {
     return (
       <div className="relative min-h-screen bg-surface">
