@@ -2,9 +2,16 @@
 import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/ui/BottomNav.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
+import AppShell from '../components/layout/AppShell.jsx'
 
 const waterLabels = { irr: 'น้ำคลอง', rain: 'น้ำฝน', pump: 'สูบน้ำเอง' }
 const plantLabels = { transplant: 'ปักดำ', direct: 'หว่านน้ำตม' }
+
+const NAV_ITEMS = (navigate) => [
+  { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
+  { key: 'milestones', label: 'การเจริญเติบโต', onClick: () => navigate('/milestones') },
+  { key: 'my-plots', label: 'แปลงของฉัน', onClick: () => navigate('/my-plots') },
+]
 
 export default function ScreenS8({ showToast }) {
   const navigate = useNavigate()
@@ -19,10 +26,12 @@ export default function ScreenS8({ showToast }) {
 
   if (!selectedPlot) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังโหลดข้อมูล...</div>
-        <BottomNav active="my-plots" />
-      </div>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="my-plots" brandTitle="AgriCarbon" showMobileNav={false}>
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+          <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังโหลดข้อมูล...</div>
+          <BottomNav active="my-plots" />
+        </div>
+      </AppShell>
     )
   }
 
@@ -30,14 +39,15 @@ export default function ScreenS8({ showToast }) {
   const farmerName = user?.name || ''
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-      <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
+    <AppShell navItems={NAV_ITEMS(navigate)} activeKey="my-plots" brandTitle="AgriCarbon" showMobileNav={false}>
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+        <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
         <div className="text-xs font-bold text-on-surf-var">AGC-{String(plot.id).slice(-4)}</div>
       </div>
 
       <div className="scroll-area">
-        <div className="p-4 pb-4">
+        <div className="p-4 pb-4 md:max-w-2xl md:mx-auto md:pt-8">
           <ProfileCard name={farmerName} plotId={plot.id} />
 
           {plots.length > 1 && (
@@ -70,6 +80,7 @@ export default function ScreenS8({ showToast }) {
 
       <BottomNav active="my-plots" />
     </div>
+    </AppShell>
   )
 }
 
