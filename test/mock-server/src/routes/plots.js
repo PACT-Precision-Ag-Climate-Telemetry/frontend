@@ -182,11 +182,21 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
   const statusLabel = phase === 'drying' ? 'อยู่ในโซน AWD' : 'กำลังแห้ง รอถึงเกณฑ์ AWD'
   const advisory = await computeAdvisory({ plot, device, thresholds })
 
-  const chartRows = await prisma.telemetry.findMany({
+  // "7 วัน" means one point per calendar day, not the 7 most recent raw readings — with
+  // frequent telemetry (e.g. the dev simulator, or a real device reporting every few minutes)
+  // the last 7 rows can all land on the same day, making every chart label identical. Pull a
+  // wider window and keep only the latest reading per distinct day, then take the most recent 7.
+  const recentRows = await prisma.telemetry.findMany({
     where: plot.deviceId ? { deviceId: plot.deviceId } : { id: '__none__' },
     orderBy: { createdAt: 'desc' },
-    take: 7,
+    take: 500,
   })
+  const latestPerDay = new Map()
+  for (const r of recentRows) {
+    const dayKey = r.createdAt.toISOString().slice(0, 10)
+    if (!latestPerDay.has(dayKey)) latestPerDay.set(dayKey, r) // rows are desc, so first-seen = latest that day
+  }
+  const chartRows = Array.from(latestPerDay.values()).slice(0, 7)
   const toChart = (rows, pick) =>
     [...rows].reverse().map((r) => ({ label: r.createdAt.toISOString().slice(5, 10), value: pick(r) }))
 
