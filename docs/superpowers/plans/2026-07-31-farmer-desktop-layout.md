@@ -551,7 +551,8 @@ Leave the `lastUpdated`/refresh-button block below both grids, full width, uncha
 - [ ] **Step 3: Shrink the oversized numbers at `md:` grid width**
 
 In `CreditCard`, change `<div className="text-5xl font-extrabold text-white leading-none">` to
-`<div className="text-4xl md:text-3xl font-extrabold text-white leading-none">`. In `AwdCard`,
+`<div className="text-5xl md:text-3xl font-extrabold text-white leading-none">` (keep the `text-5xl`
+mobile base — only add the `md:` override, don't replace it). In `AwdCard`,
 change `<div className="text-4xl font-extrabold text-primary leading-none">` (the water-level
 number) to `<div className="text-4xl md:text-3xl font-extrabold text-primary leading-none">`.
 
