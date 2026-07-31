@@ -44,25 +44,43 @@ function RootRedirect() {
 
 function AppInner() {
   const { toast, showToast, hideToast } = useToast()
+  const location = useLocation()
+  const isAdmin = location.pathname.startsWith('/admin')
+
+  const routes = (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/" element={<RootRedirect />} />
+      <Route path="/register/step-1" element={<ProtectedRoute><ScreenS1 showToast={showToast} /></ProtectedRoute>} />
+      <Route path="/register/baseline" element={<ProtectedRoute><ScreenBaseline showToast={showToast} /></ProtectedRoute>} />
+      <Route path="/register/step-2" element={<ProtectedRoute><ScreenS2 showToast={showToast} /></ProtectedRoute>} />
+      <Route path="/register/step-3" element={<ProtectedRoute><ScreenS3 showToast={showToast} /></ProtectedRoute>} />
+      <Route path="/register/step-4" element={<ProtectedRoute><ScreenS4 showToast={showToast} /></ProtectedRoute>} />
+      <Route path="/register/step-5" element={<ProtectedRoute><ScreenS5 showToast={showToast} /></ProtectedRoute>} />
+      <Route path="/select-plot" element={<ProtectedRoute><SelectPlot /></ProtectedRoute>} />
+      <Route path="/dashboard/:plotId" element={<ProtectedRoute><ScreenS6 showToast={showToast} /></ProtectedRoute>} />
+      <Route path="/milestones" element={<ProtectedRoute><ScreenS7 showToast={showToast} /></ProtectedRoute>} />
+      <Route path="/my-plots" element={<ProtectedRoute><ScreenS8 showToast={showToast} /></ProtectedRoute>} />
+      <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+
+  // Admin is a desktop-first oversight console — it renders full-width instead of
+  // inside the phone-mockup frame the farmer-facing onboarding/dashboard flow uses.
+  if (isAdmin) {
+    return (
+      <div className="relative min-h-screen bg-surface">
+        {routes}
+        <Toast message={toast.message} show={toast.show} onDone={hideToast} />
+      </div>
+    )
+  }
+
   return (
-    <div className="flex justify-center items-center min-h-screen bg-[#1c2b22] p-0 sm:p-4">
+    <div className="flex justify-center min-h-screen bg-surf-low">
       <div className="phone-shell">
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/" element={<RootRedirect />} />
-          <Route path="/register/step-1" element={<ProtectedRoute><ScreenS1 showToast={showToast} /></ProtectedRoute>} />
-          <Route path="/register/baseline" element={<ProtectedRoute><ScreenBaseline showToast={showToast} /></ProtectedRoute>} />
-          <Route path="/register/step-2" element={<ProtectedRoute><ScreenS2 showToast={showToast} /></ProtectedRoute>} />
-          <Route path="/register/step-3" element={<ProtectedRoute><ScreenS3 showToast={showToast} /></ProtectedRoute>} />
-          <Route path="/register/step-4" element={<ProtectedRoute><ScreenS4 showToast={showToast} /></ProtectedRoute>} />
-          <Route path="/register/step-5" element={<ProtectedRoute><ScreenS5 showToast={showToast} /></ProtectedRoute>} />
-          <Route path="/select-plot" element={<ProtectedRoute><SelectPlot /></ProtectedRoute>} />
-          <Route path="/dashboard/:plotId" element={<ProtectedRoute><ScreenS6 showToast={showToast} /></ProtectedRoute>} />
-          <Route path="/milestones" element={<ProtectedRoute><ScreenS7 showToast={showToast} /></ProtectedRoute>} />
-          <Route path="/my-plots" element={<ProtectedRoute><ScreenS8 showToast={showToast} /></ProtectedRoute>} />
-          <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        {routes}
         <Toast message={toast.message} show={toast.show} onDone={hideToast} />
       </div>
     </div>

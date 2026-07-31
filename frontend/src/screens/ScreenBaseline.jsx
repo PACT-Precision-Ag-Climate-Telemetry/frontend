@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/ui/TopBar.jsx'
 import StepBar from '../components/ui/StepBar.jsx'
@@ -54,7 +54,7 @@ export default function ScreenBaseline({ showToast }) {
         <div className="content">
           <div className="tip" style={{ marginTop: '14px' }}>
             <div>
-              <div className="text-[13px] font-extrabold text-on-surface mb-1">ทำไมต้องถามเรื่องนี้?</div>
+              <div className="text-sm font-extrabold text-on-surface mb-1">ทำไมต้องถามเรื่องนี้?</div>
               <div className="text-xs text-on-surf-var leading-relaxed">
                 ข้อมูลนี้ใช้เป็นข้อมูลเปรียบเทียบ (baseline) เพื่อคำนวณว่าการทำ AWD ช่วยลดการปล่อยก๊าซ
                 ได้เท่าไหร่ เทียบกับที่เกษตรกรเคยทำมาก่อนเข้าร่วมโครงการ

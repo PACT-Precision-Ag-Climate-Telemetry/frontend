@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOnboarding } from '../state/OnboardingContext.jsx'
 import { confirmPlot, getCreditEstimate } from '../api/client.js'
@@ -59,7 +59,7 @@ export default function ScreenS5({ showToast }) {
           <div className="flex flex-col items-center px-7 pt-10 pb-6 flex-1 text-center">
             <div className="text-5xl mb-5">📡</div>
             <div className="text-2xl font-extrabold text-primary mb-2">ผูกอุปกรณ์ IoT sensor</div>
-            <div className="text-[15px] text-on-surf-var leading-relaxed mb-6">
+            <div className="text-base text-on-surf-var leading-relaxed mb-6">
               กรอกรหัสอุปกรณ์ที่พิมพ์อยู่บนตัวเครื่อง IoT sensor<br />ที่ติดตั้งในแปลงนาของคุณ
             </div>
 
@@ -94,14 +94,14 @@ export default function ScreenS5({ showToast }) {
         <div className="flex flex-col items-center justify-center px-7 pt-10 pb-6 flex-1 text-center">
           <div className="text-5xl mb-5 animate-pop-in">✅</div>
           <div className="text-2xl font-extrabold text-primary mb-2">ลงทะเบียนสำเร็จ!</div>
-          <div className="text-[15px] text-on-surf-var leading-relaxed">IoT sensor กำลังทำงานในแปลงนา<br /><strong className="text-primary">ไม่ต้องทำอะไรเพิ่ม</strong></div>
+          <div className="text-base text-on-surf-var leading-relaxed">IoT sensor กำลังทำงานในแปลงนา<br /><strong className="text-primary">ไม่ต้องทำอะไรเพิ่ม</strong></div>
 
           <div className="rounded-2xl p-5 mt-6 w-full text-left" style={{ background: 'linear-gradient(135deg, #ffb702, #ffe066)', boxShadow: '0 4px 20px rgba(255,183,2,.3)' }}>
             <div className="text-xs font-bold text-on-sec-cont">เป้าหมายคาร์บอนเครดิต</div>
-            <div className="text-[38px] font-extrabold text-on-sec-cont leading-[1.1]">~{creditValue} <span className="text-[18px]">tCO₂e</span></div>
+            <div className="text-4xl font-extrabold text-on-sec-cont leading-[1.1]">~{creditValue} <span className="text-md">tCO₂e</span></div>
             <div className="text-xs text-on-sec-cont opacity-85 mt-1">รหัสแปลง: {plotCode} • {state.amphoe} {state.province}</div>
             {creditDisclaimer && (
-              <div className="text-[10px] text-on-sec-cont opacity-70 mt-1.5 leading-tight">{creditDisclaimer}</div>
+              <div className="text-2xs text-on-sec-cont opacity-70 mt-1.5 leading-tight">{creditDisclaimer}</div>
             )}
           </div>
         </div>

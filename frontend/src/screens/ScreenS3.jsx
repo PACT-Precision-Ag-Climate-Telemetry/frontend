@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/ui/TopBar.jsx'
 import StepBar from '../components/ui/StepBar.jsx'
@@ -36,7 +36,7 @@ export default function ScreenS3({ showToast }) {
         <div className="content">
           <div className="tip" style={{ marginTop: '14px' }}>
             <div>
-              <div className="text-[13px] font-extrabold text-on-surface mb-1">ข้อมูลก่อนลงเมล็ด — สำคัญมาก</div>
+              <div className="text-sm font-extrabold text-on-surface mb-1">ข้อมูลก่อนลงเมล็ด — สำคัญมาก</div>
               <div className="text-xs text-on-surf-var leading-relaxed">ข้อมูลส่วนนี้ใช้คำนวณผลของฤดูปลูกนี้ (ไม่ใช่ baseline) ส่งผลโดยตรงต่อคาร์บอนเครดิตที่จะได้รับ</div>
             </div>
           </div>
@@ -53,7 +53,7 @@ export default function ScreenS3({ showToast }) {
             {state.straw === 'burn' && (
               <div className="warn" style={{ marginTop: '12px', marginBottom: 0 }}>
                 <div>
-                  <div className="text-[13px] font-extrabold text-[#e65100]">การเผาฟางลดคาร์บอนเครดิตลง 20-30%</div>
+                  <div className="text-sm font-extrabold text-[#e65100]">การเผาฟางลดคาร์บอนเครดิตลง 20-30%</div>
                   <div className="text-xs text-on-surf-var leading-relaxed">ลองเปลี่ยนเป็นไถกลบ ท่านจะได้เครดิตเพิ่มขึ้นและดินดีขึ้นด้วย</div>
                 </div>
               </div>
@@ -68,7 +68,7 @@ export default function ScreenS3({ showToast }) {
             </ChipGrid>
             {state.fert === 'yes' && (
               <div style={{ marginTop: '12px' }}>
-                <label className="block text-[13px] font-bold text-on-surface mb-[7px]">ปริมาณที่ใส่ (โดยประมาณ)</label>
+                <label className="block text-sm font-bold text-on-surface mb-[7px]">ปริมาณที่ใส่ (โดยประมาณ)</label>
                 <DropdownTrigger value={state.fertQty} placeholder="เลือกปริมาณ" onClick={() => setSheet('fertQty')} />
               </div>
             )}

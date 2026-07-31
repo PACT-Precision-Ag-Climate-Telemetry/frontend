@@ -1,4 +1,4 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -8,20 +8,20 @@
 }
 
 @layer components {
-  .phone-shell { @apply w-[390px] h-[844px] bg-surface rounded-[48px] overflow-hidden relative; box-shadow: 0 48px 96px rgba(0,0,0,0.6), 0 0 0 2px #2a3a2e, inset 0 0 0 1px #3a5040; }
+  .phone-shell { @apply w-full bg-surface overflow-hidden relative; min-height: 100dvh; }
   .top-bar { @apply flex items-center justify-between px-3 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50; padding-top: env(safe-area-inset-top); height: calc(56px + env(safe-area-inset-top)); }
   .bottom-nav-bar { @apply bg-white border-t-[1.5px] border-surf-var flex justify-around items-center shrink-0 z-50; padding-bottom: env(safe-area-inset-bottom); height: calc(64px + env(safe-area-inset-bottom)); }
   .bottom-bar { @apply bg-gradient-to-t from-surface pt-3 px-4 pb-6 shrink-0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .scroll-area { @apply flex-1 overflow-y-auto overflow-x-hidden flex flex-col; }
   .content { @apply px-4 pb-4 flex-1; }
   .card { @apply bg-white rounded-[20px] p-[18px] mb-3.5; box-shadow: 0 1px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04); }
-  .card-head { @apply text-[15px] font-extrabold text-on-surface mb-3.5 flex items-center gap-2; }
+  .card-head { @apply text-base font-extrabold text-on-surface mb-3.5 flex items-center gap-2; }
   .field { @apply mb-4; }
-  .field label { @apply block text-[13px] font-bold text-on-surface mb-[7px] tracking-[0.02em]; }
-  .field-hint { @apply text-[11px] text-on-surf-var mt-[5px]; }
-  .input-base { @apply w-full h-[54px] rounded-[14px] border-2 border-outline-var bg-white text-[17px] text-on-surface px-4 outline-none transition-all; }
+  .field label { @apply block text-sm font-bold text-on-surface mb-[7px] tracking-[0.02em]; }
+  .field-hint { @apply text-xs text-on-surf-var mt-[5px]; }
+  .input-base { @apply w-full h-[54px] rounded-[14px] border-2 border-outline-var bg-white text-md text-on-surface px-4 outline-none transition-all; }
   .input-base:focus { @apply border-primary; box-shadow: 0 0 0 3px rgba(15,82,56,0.1); }
-  .dd-trigger { @apply w-full min-h-[54px] rounded-[14px] border-2 border-outline-var bg-white text-[15px] text-outline-var px-4 cursor-pointer flex items-center text-left relative transition-all; padding-right: 44px; }
+  .dd-trigger { @apply w-full min-h-[54px] rounded-[14px] border-2 border-outline-var bg-white text-base text-outline-var px-4 cursor-pointer flex items-center text-left relative transition-all; padding-right: 44px; }
   .dd-trigger.has-value { @apply text-on-surface font-bold text-base; }
   .dd-trigger .dd-arrow { @apply absolute right-3.5 text-base text-outline transition-transform; }
   .chip { @apply min-h-[60px] rounded-2xl border-2 border-outline-var bg-white cursor-pointer flex flex-col items-center justify-center gap-1 px-1.5 py-2 transition-all select-none; }
@@ -31,30 +31,30 @@
   .chip.bad { @apply bg-err-cont border-error; }
   .chip.bad .chip-label { @apply text-error; }
   .chip-label { @apply text-xs font-bold text-on-surf-var text-center leading-tight; }
-  .badge { @apply inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-[3px] rounded-[10px] mt-1 tracking-[0.04em]; }
+  .badge { @apply inline-flex items-center gap-1 text-2xs font-extrabold px-2 py-[3px] rounded-[10px] mt-1 tracking-[0.04em]; }
   .badge-good { @apply bg-suc-cont text-success; }
   .badge-bad { @apply bg-err-cont text-error; }
   .tip { @apply bg-tip-bg border-[1.5px] border-tip-border rounded-2xl p-3.5 mb-3.5 flex gap-3; }
   .warn { @apply bg-warn-bg border-[1.5px] border-warn-border rounded-2xl p-3.5 mb-3.5 flex gap-3; }
-  .btn { @apply w-full h-14 rounded-4xl border-none bg-primary text-on-primary text-[17px] font-extrabold cursor-pointer flex items-center justify-center gap-2 transition-all; box-shadow: 0 6px 20px rgba(15,82,56,0.35); }
+  .btn { @apply w-full h-14 rounded-4xl border-none bg-primary text-on-primary text-md font-extrabold cursor-pointer flex items-center justify-center gap-2 transition-all; box-shadow: 0 6px 20px rgba(15,82,56,0.35); }
   .btn:active { @apply scale-95; box-shadow: 0 2px 8px rgba(15,82,56,0.2); }
-  .btn-outline { @apply bg-white text-primary border-[2.5px] border-primary text-[15px] h-12; box-shadow: none; }
+  .btn-outline { @apply bg-white text-primary border-[2.5px] border-primary text-base h-12; box-shadow: none; }
   .btn-outline:active { @apply bg-primary-light; }
   .summary-row { @apply flex items-center justify-between py-3 border-b border-surf-var; }
   .summary-row:last-child { border-bottom: none; }
-  .sum-label { @apply text-[13px] text-on-surf-var flex items-center gap-2; }
+  .sum-label { @apply text-sm text-on-surf-var flex items-center gap-2; }
   .sum-value { @apply text-sm font-extrabold text-on-surface; }
   .sum-value.good { @apply text-success; }
   .sum-value.bad { @apply text-error; }
   .credit-card { @apply rounded-2xl p-5 mb-4; background: linear-gradient(135deg, #ffb702, #ffe066); box-shadow: 0 4px 20px rgba(255,183,2,0.3); }
-  .credit-label { @apply text-[13px] font-bold text-on-sec-cont mb-1; }
-  .credit-value { @apply text-[40px] font-extrabold text-on-sec-cont leading-[1.1]; }
+  .credit-label { @apply text-sm font-bold text-on-sec-cont mb-1; }
+  .credit-value { @apply text-4xl font-extrabold text-on-sec-cont leading-[1.1]; }
   .credit-sub { @apply text-xs text-on-sec-cont mt-1.5 opacity-85; }
-  .sec-head { @apply pt-5 pb-1 text-[13px] font-extrabold text-primary tracking-[0.06em] uppercase flex items-center gap-2; }
+  .sec-head { @apply pt-5 pb-1 text-sm font-extrabold text-primary tracking-[0.06em] uppercase flex items-center gap-2; }
   .sec-head::after { content: ''; @apply flex-1 h-[1.5px] bg-primary-light; }
   .step-bar { @apply bg-white px-5 pt-3 pb-3.5 border-b border-surf-var shrink-0; }
   .step-labels { @apply flex justify-between mb-2; }
-  .step-label { @apply text-[10px] font-bold text-outline text-center flex-1; }
+  .step-label { @apply text-2xs font-bold text-outline text-center flex-1; }
   .step-label.active { @apply text-primary; }
   .step-label.done { @apply text-success; }
   .step-track { @apply h-1.5 bg-surf-var rounded-[3px] relative; }
@@ -71,23 +71,27 @@
   .sheet-handle { @apply w-9 h-1 bg-surf-var rounded-[2px] mx-auto mt-3 mb-1 shrink-0; }
   .sheet-title { @apply text-base font-extrabold text-on-surface px-5 pt-2 pb-3 shrink-0 border-b border-surf-var; }
   .sheet-list { @apply overflow-y-auto flex-1 py-2 pb-6; }
-  .sheet-item { @apply px-5 py-3 text-[15px] text-on-surface cursor-pointer flex items-center gap-3.5 transition-colors; }
+  .sheet-item { @apply px-5 py-3 text-base text-on-surface cursor-pointer flex items-center gap-3.5 transition-colors; }
   .sheet-item:active { @apply bg-primary-light; }
   .sheet-item.sel { @apply bg-primary-light text-primary font-extrabold; }
   .sheet-item .check { @apply ml-auto text-primary font-extrabold text-base; }
   .toast { @apply absolute bottom-[90px] left-1/2 -translate-x-1/2 translate-y-3 bg-[rgba(15,82,56,0.95)] text-white px-5 py-2.5 rounded-3xl text-sm font-bold opacity-0 transition-all z-[300] whitespace-nowrap; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
   .toast.show { @apply opacity-100 translate-y-0; }
-  .loc-pin-icon { @apply w-12 h-12 rounded-3xl bg-primary-light flex items-center justify-center text-[22px] shrink-0; }
+  .loc-pin-icon { @apply w-12 h-12 rounded-3xl bg-primary-light flex items-center justify-center text-xl shrink-0; }
   .loc-name { @apply text-base font-extrabold text-on-surface; }
   .loc-sensor-id { @apply text-xs text-on-surf-var mt-[3px] flex items-center gap-[5px]; }
   .loc-footer { @apply mt-3 pt-3 border-t border-surf-var flex justify-between items-center; }
-  .loc-footer-label { @apply text-[11px] text-on-surf-var; }
+  .loc-footer-label { @apply text-xs text-on-surf-var; }
   .loc-edit-link { @apply bg-transparent border-none cursor-pointer text-xs font-bold text-primary underline px-0; }
-  .loc-edit-header { @apply text-[13px] font-bold text-on-surf-var mb-3.5 flex items-center gap-1.5; }
+  .loc-edit-header { @apply text-sm font-bold text-on-surf-var mb-3.5 flex items-center gap-1.5; }
   .loc-confirm-btn { @apply w-full h-11 rounded-[22px] border-none bg-primary-light text-primary text-sm font-extrabold cursor-pointer mt-1 transition-colors; }
   .loc-confirm-btn:active { @apply bg-on-primary-cont; }
 }
 
-@media (max-width: 480px) {
-  .phone-shell { @apply w-full h-[100dvh] rounded-none; box-shadow: none; }
+/* Above phone width the farmer flow is still a single-column, bottom-nav
+   layout by design (a data-entry wizard/dashboard has no natural multi-column
+   reflow) — but it renders as a normal centered web card, not a fixed-size
+   phone-bezel mockup, so it's usable full-height on an actual desktop browser. */
+@media (min-width: 481px) {
+  .phone-shell { @apply max-w-[480px] rounded-[28px]; min-height: 90vh; margin: 24px 0; box-shadow: 0 20px 50px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05); }
 }

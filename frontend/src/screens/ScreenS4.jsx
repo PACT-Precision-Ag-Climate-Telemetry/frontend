@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+﻿import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/ui/TopBar.jsx'
 import StepBar from '../components/ui/StepBar.jsx'
@@ -17,16 +17,22 @@ export default function ScreenS4({ showToast }) {
   const [estimate, setEstimate] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // Guards against StrictMode's dev-mode double effect invocation (mount → unmount → mount):
+  // both invocations read plotId as null from context before the first createPlot() call's
+  // setPlotId commits, so without this ref both would POST a new plot.
+  const creatingRef = useRef(false)
 
   const varietyShort = state.variety ? state.variety.split(' —')[0] : 'กข43'
   const strawClass = state.straw === 'burn' ? 'bad' : state.straw === 'plow_under' ? 'good' : ''
 
   const fetchEstimate = useCallback(async () => {
+    if (!plotId && creatingRef.current) return
     setLoading(true)
     setError(null)
     try {
       let id = plotId
       if (!id) {
+        creatingRef.current = true
         const plot = await createPlot({
           plotName: `แปลงนาของ${state.name}`,
           areaRai: parseFloat(state.area) || 15,
@@ -57,6 +63,7 @@ export default function ScreenS4({ showToast }) {
       const est = await getCreditEstimate(id)
       setEstimate(est)
     } catch (err) {
+      creatingRef.current = false
       setError(err.message || 'ไม่สามารถสร้างแปลงนาได้')
     } finally {
       setLoading(false)
@@ -107,13 +114,13 @@ export default function ScreenS4({ showToast }) {
           <div className="credit-card">
             <div className="credit-label">คาร์บอนเครดิตที่คาดการณ์ (ต่อฤดูกาล)</div>
             {loading ? (
-              <div className="credit-value text-[18px]">กำลังคำนวณ...</div>
+              <div className="credit-value text-md">กำลังคำนวณ...</div>
             ) : (
               <>
-                <div className="credit-value">~{e.estimatedTco2ePerSeason} <span className="text-[18px] font-semibold">tCO₂e</span></div>
+                <div className="credit-value">~{e.estimatedTco2ePerSeason} <span className="text-md font-semibold">tCO₂e</span></div>
                 <div className="credit-sub">จากพื้นที่ {e.areaRai} ไร่ • เครดิต ~{e.carbonCreditsPerSeason} tCO₂e</div>
                 {e.isRoughEstimate && (
-                  <div className="text-[10px] text-on-sec-cont opacity-70 mt-1.5 leading-tight">{e.disclaimer}</div>
+                  <div className="text-2xs text-on-sec-cont opacity-70 mt-1.5 leading-tight">{e.disclaimer}</div>
                 )}
               </>
             )}

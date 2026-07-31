@@ -3,7 +3,8 @@ import { prisma } from '../db.js'
 import { requireSession } from './_auth.js'
 import { computeCreditEstimate, EC_B, SFW } from '../credit.js'
 import { computeSeasonProject } from '../seasonCredit.js'
-import { THRESHOLDS_CM } from '../awdCycles.js'
+import { getThresholds } from '../thresholds.js'
+import { computeAdvisory } from '../advisory.js'
 
 const router = Router()
 
@@ -172,12 +173,14 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
     })
   }
   const device = plot.deviceId ? await prisma.device.findUnique({ where: { id: plot.deviceId } }) : null
+  const thresholds = await getThresholds()
 
   const waterLevelCm = latest && device ? device.sensorOffsetCm - latest.waterLevel : 0
-  const phase = waterLevelCm <= THRESHOLDS_CM.awdTarget ? 'drying' : 'wetting'
-  const statusColor = waterLevelCm <= THRESHOLDS_CM.awdTarget ? 'green'
-    : waterLevelCm <= THRESHOLDS_CM.soilSurface ? 'yellow' : 'orange'
+  const phase = waterLevelCm <= thresholds.awdTarget ? 'drying' : 'wetting'
+  const statusColor = waterLevelCm <= thresholds.awdTarget ? 'green'
+    : waterLevelCm <= thresholds.soilSurface ? 'yellow' : 'orange'
   const statusLabel = phase === 'drying' ? 'อยู่ในโซน AWD' : 'กำลังแห้ง รอถึงเกณฑ์ AWD'
+  const advisory = await computeAdvisory({ plot, device, thresholds })
 
   const chartRows = await prisma.telemetry.findMany({
     where: plot.deviceId ? { deviceId: plot.deviceId } : { id: '__none__' },
@@ -204,11 +207,12 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
         waterLevelCm: Number(waterLevelCm.toFixed(1)),
         sensorOffsetCm: device?.sensorOffsetCm ?? 15.0,
         waterLevelDataQuality: latest ? 'confirmed' : 'unconfirmed',
-        distanceToAwdThresholdCm: Number((waterLevelCm - THRESHOLDS_CM.awdTarget).toFixed(1)),
+        distanceToAwdThresholdCm: Number((waterLevelCm - thresholds.awdTarget).toFixed(1)),
         statusLabel,
         statusColor,
-        thresholdsCm: THRESHOLDS_CM,
+        thresholdsCm: thresholds,
       },
+      advisory,
       gas: {
         co2Ppm: latest?.carbonDioxideLevel ?? null,
         ch4Ppm: latest?.methaneLevel ?? null,

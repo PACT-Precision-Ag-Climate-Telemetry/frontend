@@ -1,6 +1,7 @@
 import { prisma } from './db.js'
-import { classifySeason, THRESHOLDS_CM } from './awdCycles.js'
+import { classifySeason } from './awdCycles.js'
 import { computeSeasonEr } from './credit.js'
+import { getThresholds } from './thresholds.js'
 
 export function actualSeasonDaysSince(seedDate) {
   const ms = Date.now() - seedDate.getTime()
@@ -19,7 +20,8 @@ export async function computeSeasonProject(plot, season) {
       where: { deviceId: plot.deviceId, createdAt: { gte: season.seedDate } },
       orderBy: { createdAt: 'asc' },
     })
-    const result = classifySeason(telemetryRows, device.sensorOffsetCm, THRESHOLDS_CM)
+    const thresholds = await getThresholds()
+    const result = classifySeason(telemetryRows, device.sensorOffsetCm, thresholds)
     category = result.category
     cycles = result.cycles
   }

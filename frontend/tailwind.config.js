@@ -2,6 +2,19 @@
 export default {
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   theme: {
+    fontSize: {
+      '2xs': '10px',
+      xs: '11px',
+      sm: '13px',
+      base: '15px',
+      md: '17px',
+      lg: '19px',
+      xl: '22px',
+      '2xl': '26px',
+      '3xl': '28px',
+      '4xl': '40px',
+      '5xl': '44px',
+    },
     extend: {
       colors: {
         primary: '#0f5238',

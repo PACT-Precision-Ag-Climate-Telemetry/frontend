@@ -289,6 +289,8 @@ N2O_tco2e = fertilizerNKgPerRai × 0.46(สมมติ% ไนโตรเจ�
 
 - ความหมาย `Telemetry.status` (swagger จริงบอก `type: string, format: binary` — mock ใช้ string `"[1]"`)
   ยังไม่ใช้ใน response ไหนข้างบน ต้องตกลง encoding ให้ตรงกันถ้าจะใช้จริง
+
+## ส่วนนี้ไม่ต้องสน เป็นส่วนเอกสาร
 - ค่า `GWP_CH4 = 27`, `GWP_N2O = 273`, `EF1 = 0.003` ต้องยืนยันกับค่าที่ อบก. ประกาศใช้จริงสำหรับ T-VER
 - `SEASON_DAYS = 120` (ใช้เฉพาะ `/credit-estimate` ตอนยังไม่รู้ความยาวฤดูจริง) ระดับ 2 (`dashboard`) ใช้
   วันจริงจาก `seedDate` แล้ว ไม่ใช้ค่าคงที่นี้

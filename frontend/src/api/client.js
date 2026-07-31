@@ -47,3 +47,5 @@ export const adminListTelemetry = (skip = 0, limit = 50, deviceId = null) => {
   if (deviceId) q += `&deviceId=${deviceId}`
   return request('GET', `/admin/telemetry${q}`)
 }
+export const adminGetThresholds = () => request('GET', '/admin/thresholds')
+export const adminUpdateThresholds = (data) => request('PUT', '/admin/thresholds', data)

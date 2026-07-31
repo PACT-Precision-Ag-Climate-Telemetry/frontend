@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '../state/AuthContext.jsx'
@@ -16,6 +16,24 @@ export default function Login() {
   const [regEmail, setRegEmail] = useState('')
   const [regPassword, setRegPassword] = useState('')
   const [regName, setRegName] = useState('')
+
+  // Google's button is a fixed-pixel-width iframe, not a responsive element —
+  // measure the available container width so it never overflows narrow
+  // screens (it was hardcoded to 320px, wider than most real phones' usable
+  // content width once card/content padding is subtracted).
+  const googleBtnBoxRef = useRef(null)
+  const [googleBtnWidth, setGoogleBtnWidth] = useState(320)
+
+  useEffect(() => {
+    function updateWidth() {
+      if (googleBtnBoxRef.current) {
+        setGoogleBtnWidth(Math.min(320, googleBtnBoxRef.current.offsetWidth))
+      }
+    }
+    updateWidth()
+    window.addEventListener('resize', updateWidth)
+    return () => window.removeEventListener('resize', updateWidth)
+  }, [])
 
   useEffect(() => {
     if (sessionStorage.getItem('agricarbon_expired') === '1') {
@@ -81,7 +99,7 @@ export default function Login() {
           <div className="inline-flex items-center gap-1.5 bg-white/15 rounded-[20px] px-3 py-1 text-xs font-bold text-white/90 mb-3">
             Premium T-VER (T-VER-P-METH-13-08) Carbon Credit
           </div>
-          <div className="text-[28px] font-extrabold text-white leading-tight mb-2">เข้าสู่ระบบ<br />AgriCarbon</div>
+          <div className="text-3xl font-extrabold text-white leading-tight mb-2">เข้าสู่ระบบ<br />AgriCarbon</div>
           <div className="text-sm text-white/80 leading-relaxed">ระบบบันทึกและรับรองคาร์บอนเครดิต<br />จากการทำนาเปียกสลับแห้ง (AWD)</div>
         </div>
 
@@ -94,17 +112,19 @@ export default function Login() {
           <div className="card">
             <div className="sec-head" style={{ paddingTop: 0 }}>เข้าสู่ระบบด้วย Google</div>
             <div className="text-xs text-on-surf-var mb-4">ใช้บัญชี Google เพื่อเข้าสู่ระบบหรือลงทะเบียน</div>
-            {loading ? (
-              <button className="btn" disabled>กำลังเข้าสู่ระบบ...</button>
-            ) : (
-              <GoogleLogin
-                onSuccess={handleGoogleCredential}
-                onError={() => setError('เข้าสู่ระบบด้วย Google ไม่สำเร็จ กรุณาลองใหม่')}
-                text="continue_with"
-                shape="rectangular"
-                width="320"
-              />
-            )}
+            <div ref={googleBtnBoxRef} className="flex justify-center">
+              {loading ? (
+                <button className="btn" disabled>กำลังเข้าสู่ระบบ...</button>
+              ) : (
+                <GoogleLogin
+                  onSuccess={handleGoogleCredential}
+                  onError={() => setError('เข้าสู่ระบบด้วย Google ไม่สำเร็จ กรุณาลองใหม่')}
+                  text="continue_with"
+                  shape="rectangular"
+                  width={String(googleBtnWidth)}
+                />
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-3 my-4">

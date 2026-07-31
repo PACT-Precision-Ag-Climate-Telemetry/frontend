@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/ui/BottomNav.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
@@ -32,7 +32,7 @@ export default function ScreenS8({ showToast }) {
   return (
     <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
       <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="text-[19px] font-extrabold text-primary">AgriCarbon</div>
+        <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
         <div className="text-xs font-bold text-on-surf-var">AGC-{String(plot.id).slice(-4)}</div>
       </div>
 
@@ -63,8 +63,8 @@ export default function ScreenS8({ showToast }) {
             device_id: plot.deviceId, area_rai: plot.areaRai, rice_variety: plot.riceVariety, status: plot.status,
           }} />
 
-          <button onClick={() => navigate('/register/step-1')} className="w-full h-[52px] rounded-[26px] bg-white text-primary text-[15px] font-extrabold cursor-pointer mb-3" style={{ border: '2.5px solid #0f5238' }}>แก้ไขข้อมูล</button>
-          <button onClick={async () => { await logout(); navigate('/login', { replace: true }) }} className="w-full h-[52px] rounded-[26px] bg-err-cont text-error text-[15px] font-extrabold cursor-pointer" style={{ border: '2.5px solid #e65100' }}>ออกจากระบบ</button>
+          <button onClick={() => navigate('/register/step-1')} className="w-full h-[52px] rounded-[26px] bg-white text-primary text-base font-extrabold cursor-pointer mb-3" style={{ border: '2.5px solid #0f5238' }}>แก้ไขข้อมูล</button>
+          <button onClick={async () => { await logout(); navigate('/login', { replace: true }) }} className="w-full h-[52px] rounded-[26px] bg-err-cont text-error text-base font-extrabold cursor-pointer" style={{ border: '2.5px solid #e65100' }}>ออกจากระบบ</button>
         </div>
       </div>
 
@@ -85,8 +85,8 @@ function ProfileCard({ name, plotId }) {
 function InfoTile({ value, label }) {
   return (
     <div className="bg-primary-light rounded-2xl p-3.5 text-center">
-      <div className="font-extrabold text-primary text-[28px]">{value}</div>
-      <div className="text-[11px] font-bold text-on-surf-var mt-0.5">{label}</div>
+      <div className="font-extrabold text-primary text-3xl">{value}</div>
+      <div className="text-xs font-bold text-on-surf-var mt-0.5">{label}</div>
     </div>
   )
 }
@@ -95,16 +95,16 @@ function StandardsCard({ plot }) {
   return (
     <div className="bg-white rounded-[20px] p-4 mb-3.5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
       <div className="flex items-center gap-3.5 py-2 border-b border-surf-var">
-        <div><div className="text-sm font-extrabold text-on-surface">Premium T-VER (T-VER-P-METH-13-08)</div><div className="text-[11px] text-on-surf-var">มาตรฐานคาร์บอนเครดิตไทย</div></div>
-        <div className="ml-auto bg-suc-cont rounded-xl px-2.5 py-1 text-[11px] font-extrabold text-success">ใช้งานอยู่</div>
+        <div><div className="text-sm font-extrabold text-on-surface">Premium T-VER (T-VER-P-METH-13-08)</div><div className="text-xs text-on-surf-var">มาตรฐานคาร์บอนเครดิตไทย</div></div>
+        <div className="ml-auto bg-suc-cont rounded-xl px-2.5 py-1 text-xs font-extrabold text-success">ใช้งานอยู่</div>
       </div>
       <div className="flex items-center gap-3.5 py-2 border-b border-surf-var">
-        <div><div className="text-sm font-extrabold text-on-surface">IoT Sensor</div><div className="text-[11px] text-on-surf-var">CH₄ + CO₂ แบบ real-time</div></div>
-        <div className="ml-auto flex items-center gap-1"><span className="live-dot" /><span className="text-[11px] font-extrabold text-success">{plot.device_id || 'ยังไม่ผูก'}</span></div>
+        <div><div className="text-sm font-extrabold text-on-surface">IoT Sensor</div><div className="text-xs text-on-surf-var">CH₄ + CO₂ แบบ real-time</div></div>
+        <div className="ml-auto flex items-center gap-1"><span className="live-dot" /><span className="text-xs font-extrabold text-success">{plot.device_id || 'ยังไม่ผูก'}</span></div>
       </div>
       <div className="flex items-center gap-3.5 py-2">
-        <div><div className="text-sm font-extrabold text-on-surface">พื้นที่</div><div className="text-[11px] text-on-surf-var">{plot.area_rai} ไร่ • {plot.rice_variety}</div></div>
-        <div className="ml-auto"><span className={`text-[11px] font-extrabold ${plot.status === 'active' ? 'text-success' : 'text-on-surf-var'}`}>{plot.status === 'active' ? '● กำลังดำเนินการ' : plot.status}</span></div>
+        <div><div className="text-sm font-extrabold text-on-surface">พื้นที่</div><div className="text-xs text-on-surf-var">{plot.area_rai} ไร่ • {plot.rice_variety}</div></div>
+        <div className="ml-auto"><span className={`text-xs font-extrabold ${plot.status === 'active' ? 'text-success' : 'text-on-surf-var'}`}>{plot.status === 'active' ? '● กำลังดำเนินการ' : plot.status}</span></div>
       </div>
     </div>
   )

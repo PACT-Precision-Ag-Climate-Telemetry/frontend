@@ -1,14 +1,35 @@
-import { useState, useEffect, useRef } from 'react'
+﻿import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/ui/BottomNav.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
-import { getDashboard, getAwdCycles } from '../api/client.js'
+import { getDashboard, getAwdCycles, getDevices } from '../api/client.js'
 import ErrorState from '../components/ui/ErrorState.jsx'
+import DeviceMap from '../components/DeviceMap.jsx'
 
 const WATER_CATEGORY_LABELS = {
   multiple_drainage: 'เปียกสลับแห้ง (หลายครั้ง)',
   single_drainage: 'เปียกสลับแห้ง (ครั้งเดียว)',
   continuous_flooding: 'น้ำขังตลอด',
+}
+
+const STATUS_COLOR_MAP = { green: '#1a7a45', yellow: '#f59e0b', orange: '#e65100', red: '#c0392b', gray: '#707973' }
+const STATUS_BG_MAP = { green: '#e2f5eb', yellow: '#fff3cd', orange: '#fff3e0', red: '#ffebee', gray: '#f0f0f0' }
+
+const ADVISORY_LABELS = {
+  not_yet_needed: 'ยังไม่ควรให้น้ำ',
+  prepare: 'ควรเตรียมให้น้ำ',
+  irrigate_now: 'ควรให้น้ำ',
+  should_stop: 'ควรหยุดให้น้ำ',
+  watch_overflow: 'เฝ้าระวังน้ำเกิน',
+  check_data_or_device: 'ตรวจสอบข้อมูล/อุปกรณ์',
+}
+const ADVISORY_COLOR_KEY = {
+  not_yet_needed: 'green',
+  prepare: 'yellow',
+  irrigate_now: 'orange',
+  should_stop: 'orange',
+  watch_overflow: 'red',
+  check_data_or_device: 'gray',
 }
 
 export default function ScreenS6({ showToast }) {
@@ -24,6 +45,10 @@ export default function ScreenS6({ showToast }) {
   const [lastRefresh, setLastRefresh] = useState(null)
   const [error, setError] = useState(null)
   const [retryTick, setRetryTick] = useState(0)
+  const [sensorExpanded, setSensorExpanded] = useState(false)
+  const [chartTab, setChartTab] = useState('water')
+  const [mapExpanded, setMapExpanded] = useState(false)
+  const [plotDevice, setPlotDevice] = useState(null)
   const plotIdRef = useRef(plotId)
   plotIdRef.current = plotId
 
@@ -58,6 +83,22 @@ export default function ScreenS6({ showToast }) {
     const interval = setInterval(() => { fetchDashboard(false); fetchAwdCycles() }, 5000)
     return () => { cancelled = true; clearInterval(interval) }
   }, [plotId, retryTick])
+
+  useEffect(() => {
+    if (!plotId) return
+    let cancelled = false
+    async function fetchDeviceLocation() {
+      const currentPlot = plots.find((p) => p.id === plotId)
+      if (!currentPlot?.deviceId) { if (!cancelled) setPlotDevice(null); return }
+      try {
+        const list = await getDevices()
+        const match = list.find((d) => d.id === currentPlot.deviceId)
+        if (!cancelled) setPlotDevice(match || null)
+      } catch { /* non-fatal — map section just stays hidden */ }
+    }
+    fetchDeviceLocation()
+    return () => { cancelled = true }
+  }, [plotId, plots])
 
   const handleManualRefresh = async () => {
     if (!plotId) return
@@ -98,9 +139,8 @@ export default function ScreenS6({ showToast }) {
   const d = dash
   const thresholds = { flood_max: d.awd.thresholdsCm.floodMax, soil_surface: d.awd.thresholdsCm.soilSurface, awd_target: d.awd.thresholdsCm.awdTarget, critical_dry: d.awd.thresholdsCm.criticalDry }
 
-  const statusColorMap = { green: '#1a7a45', yellow: '#f59e0b', orange: '#e65100', red: '#c0392b', gray: '#707973' }
-  const statusColor = statusColorMap[d.awd.statusColor] || '#707973'
-  const statusBg = { green: '#e2f5eb', yellow: '#fff3cd', orange: '#fff3e0', red: '#ffebee', gray: '#f0f0f0' }[d.awd.statusColor] || '#f0f0f0'
+  const statusColor = STATUS_COLOR_MAP[d.awd.statusColor] || '#707973'
+  const statusBg = STATUS_BG_MAP[d.awd.statusColor] || '#f0f0f0'
   const statusBorder = statusColor
 
   const awdForCard = {
@@ -123,9 +163,9 @@ export default function ScreenS6({ showToast }) {
   return (
     <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
       <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="text-[19px] font-extrabold text-primary">AgriCarbon</div>
+        <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
         <div className="flex items-center gap-1.5 bg-primary-light rounded-[20px] px-3 py-1"><span className="live-dot" /><span className="text-xs font-extrabold text-primary">LIVE</span></div>
-        <div className="text-[11px] text-on-surf-var font-semibold">AGC-{String(d.plotId).slice(-4)}</div>
+        <div className="text-xs text-on-surf-var font-semibold">AGC-{String(d.plotId).slice(-4)}</div>
       </div>
 
       <div className="scroll-area">
@@ -148,17 +188,65 @@ export default function ScreenS6({ showToast }) {
           />
           <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5">SENSOR</div>
           <AwdCard awd={awdForCard} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusBorder} />
-          <SensorGrid gas={gasForGrid} soil={soilForGrid} />
-          {gasChart.length > 0 && <ChartSection title="CH₄ — 7 วันที่ผ่านมา" data={gasChart} maxV={Math.max(...gasChart.map((p) => p.value), 1)} color="#2d6a4f" />}
-          {waterChart.length > 0 && (
-            <ChartSection title="ระดับน้ำ — 7 วันที่ผ่านมา" data={waterChart} maxV={Math.max(...waterChart.map((p) => Math.abs(p.value)), 1)} color="#0ea5e9" showThresholdLines thresholds={thresholds} />
+
+          <AdvisoryCard advisory={d.advisory} />
+
+          {plotDevice && (
+            <>
+              <button
+                onClick={() => setMapExpanded(!mapExpanded)}
+                className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5"
+                style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
+              >
+                <span>ตำแหน่งแปลงนา</span>
+                <span className="text-on-surf-var">{mapExpanded ? '▲' : '▼'}</span>
+              </button>
+              {mapExpanded && (
+                <div className="mb-2.5">
+                  <DeviceMap devices={[{ ...plotDevice, plotName: d.plotName }]} height="260px" zoom={15} />
+                </div>
+              )}
+            </>
+          )}
+
+          <button
+            onClick={() => setSensorExpanded(!sensorExpanded)}
+            className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5"
+            style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
+          >
+            <span>เซนเซอร์เสริม (CH₄ · CO₂ · ความชื้น)</span>
+            <span className="text-on-surf-var">{sensorExpanded ? '▲' : '▼'}</span>
+          </button>
+          {sensorExpanded && <SensorGrid gas={gasForGrid} soil={soilForGrid} />}
+
+          {(gasChart.length > 0 || waterChart.length > 0) && (
+            <>
+              <div className="flex gap-2 my-1.5">
+                <button
+                  onClick={() => setChartTab('water')}
+                  className="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                  style={{ background: chartTab === 'water' ? '#0f5238' : '#e2f5eb', color: chartTab === 'water' ? 'white' : '#0f5238' }}
+                >ระดับน้ำ 7 วัน</button>
+                <button
+                  onClick={() => setChartTab('gas')}
+                  className="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                  style={{ background: chartTab === 'gas' ? '#0f5238' : '#e2f5eb', color: chartTab === 'gas' ? 'white' : '#0f5238' }}
+                >CH₄ 7 วัน</button>
+              </div>
+              {chartTab === 'water' && waterChart.length > 0 && (
+                <ChartSection data={waterChart} maxV={Math.max(...waterChart.map((p) => Math.abs(p.value)), 1)} color="#0ea5e9" showThresholdLines thresholds={thresholds} />
+              )}
+              {chartTab === 'gas' && gasChart.length > 0 && (
+                <ChartSection data={gasChart} maxV={Math.max(...gasChart.map((p) => p.value), 1)} color="#2d6a4f" />
+              )}
+            </>
           )}
           <AwdCycleHistory cycles={cyclesForHistory} />
           {d.alerts?.length > 0 && <AlertsList alerts={d.alerts.map((a) => ({ id: a.id, severity: a.severity, message: a.message, created_at: a.createdAt }))} />}
           {lastRefresh && (
             <div className="flex items-center justify-center gap-2 mt-2">
-              <span className="text-[10px] text-on-surf-var opacity-50">อัปเดตล่าสุด: {lastRefresh.toLocaleTimeString('th')}</span>
-              <button onClick={handleManualRefresh} disabled={refreshing} className="text-[10px] font-bold text-primary px-2 py-1 rounded-lg bg-primary-light disabled:opacity-50">{refreshing ? '...' : '↻ รีเฟรช'}</button>
+              <span className="text-2xs text-on-surf-var opacity-50">อัปเดตล่าสุด: {lastRefresh.toLocaleTimeString('th')}</span>
+              <button onClick={handleManualRefresh} disabled={refreshing} className="text-2xs font-bold text-primary px-2 py-1 rounded-lg bg-primary-light disabled:opacity-50">{refreshing ? '...' : '↻ รีเฟรช'}</button>
             </div>
           )}
         </div>
@@ -173,28 +261,72 @@ function CreditCard({ credit, area, disclaimer }) {
   const baht = Math.round(credit * 500)
   return (
     <div className="rounded-3xl p-5 my-3.5 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
-      <div className="text-[11px] font-extrabold text-white/70 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
-      <div className="text-[44px] font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
+      <div className="text-xs font-extrabold text-white/70 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
+      <div className="text-5xl font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
       <div className="text-sm text-white/80 mb-3.5">tCO₂e</div>
       <div className="h-px bg-white/15 mb-3.5" />
       <div className="flex justify-between">
         <div className="text-center">
-          <div className="text-[18px] font-extrabold text-sec-cont">{baht.toLocaleString()}</div>
-          <div className="text-[10px] text-white/60 mt-0.5">บาท</div>
+          <div className="text-md font-extrabold text-sec-cont">{baht.toLocaleString()}</div>
+          <div className="text-2xs text-white/60 mt-0.5">บาท</div>
         </div>
         <div className="w-px bg-white/15" />
         <div className="text-center">
-          <div className="text-[18px] font-extrabold text-white">{area}</div>
-          <div className="text-[10px] text-white/60 mt-0.5">ไร่</div>
+          <div className="text-md font-extrabold text-white">{area}</div>
+          <div className="text-2xs text-white/60 mt-0.5">ไร่</div>
         </div>
         <div className="w-px bg-white/15" />
         <div className="text-center">
-          <div className="text-[18px] font-extrabold text-on-primary-cont">Premium T-VER</div>
-          <div className="text-[10px] text-white/60 mt-0.5">มาตรฐาน</div>
+          <div className="text-md font-extrabold text-on-primary-cont">Premium T-VER</div>
+          <div className="text-2xs text-white/60 mt-0.5">มาตรฐาน</div>
         </div>
       </div>
       {disclaimer && (
-        <div className="text-[10px] text-white/60 mt-3 leading-tight">{disclaimer}</div>
+        <div className="text-2xs text-white/60 mt-3 leading-tight">{disclaimer}</div>
+      )}
+    </div>
+  )
+}
+
+function AdvisoryCard({ advisory }) {
+  const [expanded, setExpanded] = useState(false)
+  if (!advisory) return null
+
+  const colorKey = ADVISORY_COLOR_KEY[advisory.action] || 'gray'
+  const color = STATUS_COLOR_MAP[colorKey]
+  const bg = STATUS_BG_MAP[colorKey]
+  const label = ADVISORY_LABELS[advisory.action] || advisory.action
+
+  return (
+    <div className="rounded-3xl p-5 mb-2.5" style={{ background: bg, border: `2px solid ${color}`, boxShadow: `0 4px 20px ${color}20` }}>
+      <div className="flex items-center justify-between mb-1.5">
+        <div className="text-xs font-extrabold tracking-[0.06em]" style={{ color }}>คำแนะนำการให้น้ำ</div>
+        <div className="rounded-2xl px-4 py-1.5" style={{ backgroundColor: color }}>
+          <div className="text-sm font-extrabold text-white">{label}</div>
+        </div>
+      </div>
+      <div className="text-sm text-on-surface leading-relaxed">{advisory.reasonText}</div>
+
+      {advisory.variablesUsed?.length > 0 && (
+        <>
+          <button
+            onClick={() => setExpanded(!expanded)}
+            className="text-2xs font-bold mt-2 underline cursor-pointer bg-transparent border-none p-0"
+            style={{ color }}
+          >
+            {expanded ? 'ซ่อนเหตุผล ▲' : 'ดูเหตุผล ▼'}
+          </button>
+          {expanded && (
+            <div className="mt-2 pt-2 border-t" style={{ borderColor: `${color}30` }}>
+              {advisory.variablesUsed.map((v, i) => (
+                <div key={i} className="flex justify-between text-2xs text-on-surf-var py-0.5">
+                  <span>{v.label}</span>
+                  <span className="font-bold text-on-surface">{v.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   )
@@ -215,27 +347,22 @@ function AwdCard({ awd, thresholds, statusColor, statusBg, statusBorder }) {
     <div className="rounded-3xl p-5 mb-2.5" style={{ background: statusBg, border: `2px solid ${statusBorder}`, boxShadow: `0 4px 20px ${statusBorder}20` }}>
       <div className="flex justify-between items-start mb-3.5">
         <div>
-          <div className="text-[11px] font-extrabold tracking-[0.06em] mb-1" style={{ color: statusColor }}>ระดับน้ำ AWD</div>
+          <div className="text-xs font-extrabold tracking-[0.06em] mb-1" style={{ color: statusColor }}>ระดับน้ำ AWD</div>
           <div className="flex items-baseline gap-1.5">
-            <div className="text-[52px] font-extrabold text-primary leading-none">{wl.toFixed(1)}</div>
-            <div className="text-[18px] font-bold text-on-surf-var">ซม.</div>
+            <div className="text-4xl font-extrabold text-primary leading-none">{wl.toFixed(1)}</div>
+            <div className="text-md font-bold text-on-surf-var">ซม.</div>
           </div>
           {awd.distance_to_awd_threshold_cm != null && (
-            <div className="text-[10px] text-on-surf-var mt-1">
+            <div className="text-2xs text-on-surf-var mt-1">
               อีก {awd.distance_to_awd_threshold_cm.toFixed(1)} ซม. ถึงเกณฑ์ AWD
             </div>
           )}
         </div>
         <div className="rounded-2xl px-4 py-1.5 mt-1" style={{ backgroundColor: statusColor }}>
-          <div className="text-[13px] font-extrabold text-white">{awd.status_label}</div>
+          <div className="text-sm font-extrabold text-white">{awd.status_label}</div>
         </div>
       </div>
-      <div className="flex justify-between text-[10px] font-semibold text-on-surf-var mb-1.5">
-        <span>+{rangeMax} ซม.</span>
-        <span className="opacity-50">— ระดับน้ำ —</span>
-        <span>{rangeMin} ซม.</span>
-      </div>
-      <div className="relative h-2.5 bg-surf-var rounded-[5px]">
+      <div className="relative h-2.5 bg-surf-var rounded-[5px] mt-1">
         <div
           className="absolute h-full"
           style={{ left: `${marker0Pct}%`, transform: 'translateX(-50%)', width: '2px', backgroundColor: '#707973', opacity: 0.6 }}
@@ -251,12 +378,12 @@ function AwdCard({ awd, thresholds, statusColor, statusBg, statusBorder }) {
           style={{ left: `${pct}%`, transform: 'translateX(-50%)', width: '4px', backgroundColor: statusColor, boxShadow: `0 0 0 3px white` }}
         />
       </div>
-      <div className="flex justify-between text-[9px] font-semibold mt-1.5">
+      <div className="flex justify-between text-2xs font-semibold mt-1.5">
         <span style={{ color: '#707973' }}>│ ผิวดิน (0)</span>
         <span style={{ color: '#c0392b' }}>│ เกณฑ์ AWD ({awd_target})</span>
       </div>
       {awd.water_level_data_quality === 'unconfirmed' && (
-        <div className="text-[10px] text-on-surf-var mt-2 flex items-center gap-1">
+        <div className="text-2xs text-on-surf-var mt-2 flex items-center gap-1">
           <span>⚠</span>
           <span>ข้อมูลระดับน้ำยังไม่ยืนยัน</span>
         </div>
@@ -305,21 +432,21 @@ function SensorGrid({ gas, soil }) {
         <div key={s.label} className="bg-white rounded-[20px] p-3.5 relative" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
           {s.supplementary && (
             <div
-              className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-warn-bg border border-warn-border flex items-center justify-center text-[8px] font-bold text-[#e65100] cursor-help"
+              className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-warn-bg border border-warn-border flex items-center justify-center text-2xs font-bold text-[#e65100] cursor-help"
               title={gas?.disclaimer || 'ข้อมูลเสริม ไม่ใช่ค่าที่ใช้คำนวณเครดิต'}
             >
               ⓘ
             </div>
           )}
-          <div className="text-[10px] font-bold text-on-surf-var mb-1">{s.label}</div>
-          <div className="text-[26px] font-extrabold text-on-surface leading-none">{s.value}</div>
-          <div className="text-[10px] text-on-surf-var mb-1.5">{s.unit}</div>
+          <div className="text-2xs font-bold text-on-surf-var mb-1">{s.label}</div>
+          <div className="text-2xl font-extrabold text-on-surface leading-none">{s.value}</div>
+          <div className="text-2xs text-on-surf-var mb-1.5">{s.unit}</div>
           <div className="h-[5px] bg-surf-var rounded-[3px] overflow-hidden">
             <div className="h-full rounded-[3px]" style={{ width: `${s.barPct}%`, background: s.barColor }} />
           </div>
-          <div className="text-[10px] font-bold mt-1" style={{ color: s.statusColor }}>{s.status}</div>
+          <div className="text-2xs font-bold mt-1" style={{ color: s.statusColor }}>{s.status}</div>
           {s.supplementary && (
-            <div className="text-[8px] text-[#e65100] font-bold mt-0.5 leading-tight">
+            <div className="text-2xs text-[#e65100] font-bold mt-0.5 leading-tight">
               ข้อมูลเสริม
             </div>
           )}
@@ -345,7 +472,7 @@ function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds
 
   return (
     <>
-      <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1">{title}</div>
+      {title && <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1">{title}</div>}
       <div className="bg-white rounded-[20px] p-4 pb-2.5 mb-2.5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
         <div className="relative">
           {showThresholdLines && marker0Top != null && (
@@ -353,7 +480,7 @@ function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds
               className="absolute left-0 right-0 border-t border-dashed border-[#707973] opacity-50 pointer-events-none"
               style={{ top: `${marker0Top}px` }}
             >
-              <span className="absolute -top-3.5 right-0 text-[8px] text-[#707973] font-bold bg-white px-1">ผิวดิน</span>
+              <span className="absolute -top-3.5 right-0 text-2xs text-[#707973] font-bold bg-white px-1">ผิวดิน</span>
             </div>
           )}
           {showThresholdLines && markerAwdTop != null && (
@@ -361,7 +488,7 @@ function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds
               className="absolute left-0 right-0 border-t border-dashed border-[#c0392b] opacity-60 pointer-events-none"
               style={{ top: `${markerAwdTop}px` }}
             >
-              <span className="absolute -top-3.5 right-0 text-[8px] text-[#c0392b] font-bold bg-white px-1">เกณฑ์ AWD</span>
+              <span className="absolute -top-3.5 right-0 text-2xs text-[#c0392b] font-bold bg-white px-1">เกณฑ์ AWD</span>
             </div>
           )}
           <div className="flex items-end h-[72px] gap-[3px] border-b-[1.5px] border-surf-var">
@@ -370,7 +497,7 @@ function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds
               const isNegative = d.value < 0
               return (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                  <div className="text-[9px] font-bold text-on-surf-var">{typeof d.value === 'number' ? d.value.toFixed(1) : d.value}</div>
+                  <div className="text-2xs font-bold text-on-surf-var">{typeof d.value === 'number' ? d.value.toFixed(1) : d.value}</div>
                   <div className="w-full rounded-t-md" style={{ height: `${h}px`, background: isNegative ? '#ef4444' : color }} />
                 </div>
               )
@@ -379,7 +506,7 @@ function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds
         </div>
         <div className="flex gap-[3px] mt-1">
           {data.map((d, i) => (
-            <div key={i} className="flex-1 text-center text-[10px] font-semibold text-on-surf-var">{d.label}</div>
+            <div key={i} className="flex-1 text-center text-2xs font-semibold text-on-surf-var">{d.label}</div>
           ))}
         </div>
       </div>
@@ -402,7 +529,7 @@ function AwdCycleHistory({ cycles }) {
     <>
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-1 bg-white rounded-[14px] px-4 py-2.5"
+        className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5"
         style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
       >
         <span>ประวัติรอบ AWD</span>
@@ -433,7 +560,7 @@ function AwdCycleHistory({ cycles }) {
                     {cycle.data_quality_coverage_pct != null && ` · ข้อมูลไม่ยืนยัน ${cycle.data_quality_coverage_pct}%`}
                   </div>
                   <div
-                    className="rounded-xl px-2 py-0.5 text-[10px] font-extrabold flex items-center gap-1"
+                    className="rounded-xl px-2 py-0.5 text-2xs font-extrabold flex items-center gap-1"
                     style={{ background: badgeBg, color: badgeColor }}
                   >
                     {!isCompleted && <span>⚠</span>}
@@ -458,7 +585,7 @@ function AlertsList({ alerts }) {
         <div key={a.id} className="bg-white rounded-[14px] p-3 mb-2 flex items-center gap-3" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
           <div className="w-2 h-2 rounded-full shrink-0" style={{ background: a.severity === 'critical' ? '#e65100' : '#f59e0b' }} />
           <div className="flex-1 text-xs text-on-surf-var">{a.message}</div>
-          <div className="text-[10px] text-on-surf-var">{new Date(a.created_at).toLocaleDateString('th')}</div>
+          <div className="text-2xs text-on-surf-var">{new Date(a.created_at).toLocaleDateString('th')}</div>
         </div>
       ))}
     </>

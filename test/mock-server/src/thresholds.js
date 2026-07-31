@@ -1,0 +1,39 @@
+import { prisma } from './db.js'
+import { THRESHOLDS_CM as DEFAULT_THRESHOLDS_CM } from './awdCycles.js'
+
+const SINGLETON_ID = 'singleton'
+const DEFAULT_PREPARE_BUFFER_CM = 5
+
+// Live, admin-editable threshold config (docs/update_enpoints_tor.md #2). Falls back to the
+// hardcoded IRRI-standard defaults (awdCycles.js) until an admin ever saves an override, so the
+// dashboard/advisory logic works identically to before this existed.
+export async function getThresholds() {
+  const row = await prisma.thresholdConfig.findUnique({ where: { id: SINGLETON_ID } })
+  if (!row) return { ...DEFAULT_THRESHOLDS_CM, prepareBufferCm: DEFAULT_PREPARE_BUFFER_CM }
+  return {
+    floodMax: row.floodMax,
+    soilSurface: row.soilSurface,
+    awdTarget: row.awdTarget,
+    criticalDry: row.criticalDry,
+    prepareBufferCm: row.prepareBufferCm,
+  }
+}
+
+export async function updateThresholds(patch) {
+  const current = await getThresholds()
+  const next = { ...current, ...patch }
+
+  if (!(next.criticalDry < next.awdTarget && next.awdTarget < next.soilSurface && next.soilSurface < next.floodMax)) {
+    throw new Error('ค่า threshold ไม่ถูกต้อง: ต้องเรียง criticalDry < awdTarget < soilSurface < floodMax')
+  }
+  if (!(next.prepareBufferCm > 0)) {
+    throw new Error('prepareBufferCm ต้องมากกว่า 0')
+  }
+
+  await prisma.thresholdConfig.upsert({
+    where: { id: SINGLETON_ID },
+    create: { id: SINGLETON_ID, ...next },
+    update: next,
+  })
+  return next
+}

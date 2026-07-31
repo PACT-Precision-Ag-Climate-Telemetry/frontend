@@ -1,4 +1,4 @@
-export default function Chip({ label, sublabel, selected, bad, badge, badgeType, onClick, children }) {
+﻿export default function Chip({ label, sublabel, selected, bad, badge, badgeType, onClick, children }) {
   return (
     <div
       className={`chip ${selected ? 'selected' : ''} ${bad ? 'bad' : ''}`}
@@ -8,7 +8,7 @@ export default function Chip({ label, sublabel, selected, bad, badge, badgeType,
       <span className="chip-label">
         {label}
         {sublabel && (
-          <span className="block text-[10px] font-medium text-outline">{sublabel}</span>
+          <span className="block text-2xs font-medium text-outline">{sublabel}</span>
         )}
       </span>
       {badge && <span className={`badge badge-${badgeType || 'good'}`}>{badge}</span>}
