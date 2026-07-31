@@ -5,6 +5,7 @@ import { computeCreditEstimate, EC_B, SFW } from '../credit.js'
 import { computeSeasonProject } from '../seasonCredit.js'
 import { getThresholds } from '../thresholds.js'
 import { computeAdvisory } from '../advisory.js'
+import { computeClimateAnalysis } from '../climate.js'
 
 const router = Router()
 
@@ -200,6 +201,12 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
   const toChart = (rows, pick) =>
     [...rows].reverse().map((r) => ({ label: r.createdAt.toISOString().slice(5, 10), value: pick(r) }))
 
+  const chartDays = [...chartRows].reverse().map((r) => ({
+    label: r.createdAt.toISOString().slice(5, 10),
+    waterLevelCm: device ? Number((device.sensorOffsetCm - r.waterLevel).toFixed(1)) : 0,
+  }))
+  const climate = await computeClimateAnalysis({ device, chartDays })
+
   res.json({
     data: {
       plotId: plot.id,
@@ -223,6 +230,7 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
         thresholdsCm: thresholds,
       },
       advisory,
+      climate,
       gas: {
         co2Ppm: latest?.carbonDioxideLevel ?? null,
         ch4Ppm: latest?.methaneLevel ?? null,
