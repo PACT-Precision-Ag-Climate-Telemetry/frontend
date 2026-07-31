@@ -287,7 +287,7 @@ function CreditCard({ credit, area, disclaimer }) {
   return (
     <div className="rounded-3xl p-5 my-3.5 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
       <div className="text-xs font-extrabold text-white/70 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
-      <div className="text-4xl md:text-3xl font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
+      <div className="text-5xl md:text-3xl font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
       <div className="text-sm text-white/80 mb-3.5">tCO₂e</div>
       <div className="h-px bg-white/15 mb-3.5" />
       <div className="flex justify-between">
