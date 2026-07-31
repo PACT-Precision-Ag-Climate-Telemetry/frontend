@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useOnboarding } from '../state/OnboardingContext.jsx'
 import { confirmPlot, getCreditEstimate } from '../api/client.js'
+import WizardShell from '../components/layout/WizardShell.jsx'
 
 const FERTILIZER_RANGE_TO_KG = {
   'ไม่ใส่': 0,
@@ -54,7 +55,8 @@ export default function ScreenS5({ showToast }) {
 
   if (!confirmed) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+      <WizardShell currentStep="confirm" allDone>
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
         <div className="scroll-area">
           <div className="flex flex-col items-center px-7 pt-10 pb-6 flex-1 text-center">
             <div className="text-5xl mb-5">📡</div>
@@ -85,11 +87,13 @@ export default function ScreenS5({ showToast }) {
           </div>
         </div>
       </div>
+      </WizardShell>
     )
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+    <WizardShell currentStep="confirm" allDone>
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
       <div className="scroll-area">
         <div className="flex flex-col items-center justify-center px-7 pt-10 pb-6 flex-1 text-center">
           <div className="text-5xl mb-5 animate-pop-in">✅</div>
@@ -117,6 +121,7 @@ export default function ScreenS5({ showToast }) {
           }}
         >ดูแผงควบคุม &nbsp;→</button>
       </div>
-    </div>
+      </div>
+    </WizardShell>
   )
 }

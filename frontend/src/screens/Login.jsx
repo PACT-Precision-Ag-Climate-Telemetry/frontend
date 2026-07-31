@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '../state/AuthContext.jsx'
+import WizardShell from '../components/layout/WizardShell.jsx'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -91,8 +92,9 @@ export default function Login() {
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-      <div className="scroll-area">
+    <WizardShell>
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+        <div className="scroll-area">
         <div className="bg-gradient-to-br from-primary-cont to-primary px-6 pt-10 pb-12 relative overflow-hidden shrink-0">
           <div className="absolute right-[-30px] bottom-[-30px] w-[180px] h-[180px] rounded-full bg-white/[0.06]" />
           <div className="absolute right-5 top-[-20px] w-[100px] h-[100px] rounded-[50px] bg-sec-cont/15" />
@@ -191,6 +193,7 @@ export default function Login() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </WizardShell>
   )
 }
