@@ -45,7 +45,12 @@ function RootRedirect() {
 function AppInner() {
   const { toast, showToast, hideToast } = useToast()
   const location = useLocation()
-  const isAdmin = location.pathname.startsWith('/admin')
+  const isAdminPath = location.pathname.startsWith('/admin')
+  const isAppPath = location.pathname === '/select-plot'
+    || location.pathname.startsWith('/dashboard/')
+    || location.pathname === '/milestones'
+    || location.pathname === '/my-plots'
+  const usesPlainWrapper = isAdminPath || isAppPath
 
   const routes = (
     <Routes>
@@ -66,9 +71,10 @@ function AppInner() {
     </Routes>
   )
 
-  // Admin is a desktop-first oversight console — it renders full-width instead of
-  // inside the phone-mockup frame the farmer-facing onboarding/dashboard flow uses.
-  if (isAdmin) {
+  // Admin and the farmer app (dashboard/milestones/my-plots/select-plot) are desktop-capable —
+  // they render full-width instead of inside the phone-mockup frame the one-time onboarding
+  // wizard still uses (until Phase 2 of docs/superpowers/plans/2026-07-31-farmer-desktop-layout.md).
+  if (usesPlainWrapper) {
     return (
       <div className="relative min-h-screen bg-surface">
         {routes}
