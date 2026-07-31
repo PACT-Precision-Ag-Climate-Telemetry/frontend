@@ -10,7 +10,7 @@
 @layer components {
   .phone-shell { @apply w-full bg-surface overflow-hidden relative; min-height: 100dvh; }
   .top-bar { @apply flex items-center justify-between px-3 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50; padding-top: env(safe-area-inset-top); height: calc(56px + env(safe-area-inset-top)); }
-  .bottom-nav-bar { @apply bg-white border-t-[1.5px] border-surf-var flex justify-around items-center shrink-0 z-50; padding-bottom: env(safe-area-inset-bottom); height: calc(64px + env(safe-area-inset-bottom)); }
+  .bottom-nav-bar { @apply bg-white border-t-[1.5px] border-surf-var flex justify-around items-center shrink-0 z-50 md:hidden; padding-bottom: env(safe-area-inset-bottom); height: calc(64px + env(safe-area-inset-bottom)); }
   .bottom-bar { @apply bg-gradient-to-t from-surface pt-3 px-4 pb-6 shrink-0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .scroll-area { @apply flex-1 overflow-y-auto overflow-x-hidden flex flex-col; }
   .content { @apply px-4 pb-4 flex-1; }

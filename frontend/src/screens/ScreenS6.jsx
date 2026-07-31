@@ -5,6 +5,13 @@ import { useAuth } from '../state/AuthContext.jsx'
 import { getDashboard, getAwdCycles, getDevices } from '../api/client.js'
 import ErrorState from '../components/ui/ErrorState.jsx'
 import DeviceMap from '../components/DeviceMap.jsx'
+import AppShell from '../components/layout/AppShell.jsx'
+
+const NAV_ITEMS = (navigate) => [
+  { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
+  { key: 'milestones', label: 'การเจริญเติบโต', onClick: () => navigate('/milestones') },
+  { key: 'my-plots', label: 'แปลงของฉัน', onClick: () => navigate('/my-plots') },
+]
 
 const WATER_CATEGORY_LABELS = {
   multiple_drainage: 'เปียกสลับแห้ง (หลายครั้ง)',
@@ -116,23 +123,29 @@ export default function ScreenS6({ showToast }) {
 
   if (loading) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังโหลดข้อมูล...</div>
-      </div>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+          <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังโหลดข้อมูล...</div>
+        </div>
+      </AppShell>
     )
   }
   if (error) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); setRetryTick((t) => t + 1) }} />
-      </div>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+          <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); setRetryTick((t) => t + 1) }} />
+        </div>
+      </AppShell>
     )
   }
   if (!dash.awd?.thresholdsCm) {
     return (
-      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-        <div className="flex items-center justify-center h-full text-on-surf-var text-sm">ไม่มีข้อมูลเกณฑ์ AWD</div>
-      </div>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+        <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+          <div className="flex items-center justify-center h-full text-on-surf-var text-sm">ไม่มีข้อมูลเกณฑ์ AWD</div>
+        </div>
+      </AppShell>
     )
   }
 
@@ -161,8 +174,9 @@ export default function ScreenS6({ showToast }) {
   }))
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
-      <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
+    <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
+      <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
         <div className="flex items-center gap-1.5 bg-primary-light rounded-[20px] px-3 py-1"><span className="live-dot" /><span className="text-xs font-extrabold text-primary">LIVE</span></div>
         <div className="text-xs text-on-surf-var font-semibold">AGC-{String(d.plotId).slice(-4)}</div>
@@ -181,68 +195,78 @@ export default function ScreenS6({ showToast }) {
               ))}
             </div>
           )}
-          <CreditCard
-            credit={d.totalCreditTco2e}
-            area={d.areaRai}
-            disclaimer={d.creditIsInternalApproximation ? d.creditDisclaimer : null}
-          />
-          <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5">SENSOR</div>
-          <AwdCard awd={awdForCard} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusBorder} />
+          <div className="md:grid md:grid-cols-3 md:gap-3 md:items-start">
+            <CreditCard
+              credit={d.totalCreditTco2e}
+              area={d.areaRai}
+              disclaimer={d.creditIsInternalApproximation ? d.creditDisclaimer : null}
+            />
+            <div className="md:contents">
+              <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5 md:hidden">SENSOR</div>
+              <AwdCard awd={awdForCard} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusBorder} />
+            </div>
+            <AdvisoryCard advisory={d.advisory} />
+          </div>
 
-          <AdvisoryCard advisory={d.advisory} />
+          <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
+            <div>
+              {plotDevice && (
+                <>
+                  <button
+                    onClick={() => setMapExpanded(!mapExpanded)}
+                    className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5"
+                    style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
+                  >
+                    <span>ตำแหน่งแปลงนา</span>
+                    <span className="text-on-surf-var">{mapExpanded ? '▲' : '▼'}</span>
+                  </button>
+                  {mapExpanded && (
+                    <div className="mb-2.5">
+                      <DeviceMap devices={[{ ...plotDevice, plotName: d.plotName }]} height="260px" zoom={15} />
+                    </div>
+                  )}
+                </>
+              )}
 
-          {plotDevice && (
-            <>
               <button
-                onClick={() => setMapExpanded(!mapExpanded)}
+                onClick={() => setSensorExpanded(!sensorExpanded)}
                 className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5"
                 style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
               >
-                <span>ตำแหน่งแปลงนา</span>
-                <span className="text-on-surf-var">{mapExpanded ? '▲' : '▼'}</span>
+                <span>เซนเซอร์เสริม (CH₄ · CO₂ · ความชื้น)</span>
+                <span className="text-on-surf-var">{sensorExpanded ? '▲' : '▼'}</span>
               </button>
-              {mapExpanded && (
-                <div className="mb-2.5">
-                  <DeviceMap devices={[{ ...plotDevice, plotName: d.plotName }]} height="260px" zoom={15} />
-                </div>
-              )}
-            </>
-          )}
+              {sensorExpanded && <SensorGrid gas={gasForGrid} soil={soilForGrid} />}
+            </div>
 
-          <button
-            onClick={() => setSensorExpanded(!sensorExpanded)}
-            className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5"
-            style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
-          >
-            <span>เซนเซอร์เสริม (CH₄ · CO₂ · ความชื้น)</span>
-            <span className="text-on-surf-var">{sensorExpanded ? '▲' : '▼'}</span>
-          </button>
-          {sensorExpanded && <SensorGrid gas={gasForGrid} soil={soilForGrid} />}
+            <div>
+              {(gasChart.length > 0 || waterChart.length > 0) && (
+                <>
+                  <div className="flex gap-2 my-1.5">
+                    <button
+                      onClick={() => setChartTab('water')}
+                      className="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                      style={{ background: chartTab === 'water' ? '#0f5238' : '#e2f5eb', color: chartTab === 'water' ? 'white' : '#0f5238' }}
+                    >ระดับน้ำ 7 วัน</button>
+                    <button
+                      onClick={() => setChartTab('gas')}
+                      className="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                      style={{ background: chartTab === 'gas' ? '#0f5238' : '#e2f5eb', color: chartTab === 'gas' ? 'white' : '#0f5238' }}
+                    >CH₄ 7 วัน</button>
+                  </div>
+                  {chartTab === 'water' && waterChart.length > 0 && (
+                    <ChartSection data={waterChart} maxV={Math.max(...waterChart.map((p) => Math.abs(p.value)), 1)} color="#0ea5e9" showThresholdLines thresholds={thresholds} />
+                  )}
+                  {chartTab === 'gas' && gasChart.length > 0 && (
+                    <ChartSection data={gasChart} maxV={Math.max(...gasChart.map((p) => p.value), 1)} color="#2d6a4f" />
+                  )}
+                </>
+              )}
+              <AwdCycleHistory cycles={cyclesForHistory} />
+              {d.alerts?.length > 0 && <AlertsList alerts={d.alerts.map((a) => ({ id: a.id, severity: a.severity, message: a.message, created_at: a.createdAt }))} />}
+            </div>
+          </div>
 
-          {(gasChart.length > 0 || waterChart.length > 0) && (
-            <>
-              <div className="flex gap-2 my-1.5">
-                <button
-                  onClick={() => setChartTab('water')}
-                  className="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
-                  style={{ background: chartTab === 'water' ? '#0f5238' : '#e2f5eb', color: chartTab === 'water' ? 'white' : '#0f5238' }}
-                >ระดับน้ำ 7 วัน</button>
-                <button
-                  onClick={() => setChartTab('gas')}
-                  className="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
-                  style={{ background: chartTab === 'gas' ? '#0f5238' : '#e2f5eb', color: chartTab === 'gas' ? 'white' : '#0f5238' }}
-                >CH₄ 7 วัน</button>
-              </div>
-              {chartTab === 'water' && waterChart.length > 0 && (
-                <ChartSection data={waterChart} maxV={Math.max(...waterChart.map((p) => Math.abs(p.value)), 1)} color="#0ea5e9" showThresholdLines thresholds={thresholds} />
-              )}
-              {chartTab === 'gas' && gasChart.length > 0 && (
-                <ChartSection data={gasChart} maxV={Math.max(...gasChart.map((p) => p.value), 1)} color="#2d6a4f" />
-              )}
-            </>
-          )}
-          <AwdCycleHistory cycles={cyclesForHistory} />
-          {d.alerts?.length > 0 && <AlertsList alerts={d.alerts.map((a) => ({ id: a.id, severity: a.severity, message: a.message, created_at: a.createdAt }))} />}
           {lastRefresh && (
             <div className="flex items-center justify-center gap-2 mt-2">
               <span className="text-2xs text-on-surf-var opacity-50">อัปเดตล่าสุด: {lastRefresh.toLocaleTimeString('th')}</span>
@@ -253,7 +277,8 @@ export default function ScreenS6({ showToast }) {
       </div>
 
       <BottomNav active="dashboard" />
-    </div>
+      </div>
+    </AppShell>
   )
 }
 
@@ -262,7 +287,7 @@ function CreditCard({ credit, area, disclaimer }) {
   return (
     <div className="rounded-3xl p-5 my-3.5 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
       <div className="text-xs font-extrabold text-white/70 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
-      <div className="text-5xl font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
+      <div className="text-4xl md:text-3xl font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
       <div className="text-sm text-white/80 mb-3.5">tCO₂e</div>
       <div className="h-px bg-white/15 mb-3.5" />
       <div className="flex justify-between">
@@ -349,7 +374,7 @@ function AwdCard({ awd, thresholds, statusColor, statusBg, statusBorder }) {
         <div>
           <div className="text-xs font-extrabold tracking-[0.06em] mb-1" style={{ color: statusColor }}>ระดับน้ำ AWD</div>
           <div className="flex items-baseline gap-1.5">
-            <div className="text-4xl font-extrabold text-primary leading-none">{wl.toFixed(1)}</div>
+            <div className="text-4xl md:text-3xl font-extrabold text-primary leading-none">{wl.toFixed(1)}</div>
             <div className="text-md font-bold text-on-surf-var">ซม.</div>
           </div>
           {awd.distance_to_awd_threshold_cm != null && (
