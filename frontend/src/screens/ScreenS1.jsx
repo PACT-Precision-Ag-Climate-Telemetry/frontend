@@ -4,6 +4,7 @@ import TopBar from '../components/ui/TopBar.jsx'
 import StepBar from '../components/ui/StepBar.jsx'
 import DropdownTrigger from '../components/ui/DropdownTrigger.jsx'
 import BottomSheet from '../components/ui/BottomSheet.jsx'
+import WizardShell from '../components/layout/WizardShell.jsx'
 import { useOnboarding } from '../state/OnboardingContext.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
 import { SHEET_DATA } from '../data/sheetData.js'
@@ -27,7 +28,8 @@ export default function ScreenS1({ showToast }) {
   const locName = `${state.amphoe}, ${state.province}`
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface">
+    <WizardShell currentStep="farmer">
+      <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
       <TopBar onBack={() => navigate('/login')} />
       <div className="scroll-area">
         <StepBar currentStep="farmer" />
@@ -100,6 +102,7 @@ export default function ScreenS1({ showToast }) {
         onSelect={handleSelect}
         onClose={() => setSheet(null)}
       />
-    </div>
+      </div>
+    </WizardShell>
   )
 }
