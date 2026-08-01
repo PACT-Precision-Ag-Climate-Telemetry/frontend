@@ -683,15 +683,18 @@ function ClimateInsightCard({ climate }) {
       {insight ? (
         <>
           <div className="text-sm text-on-surface leading-relaxed">{insight.trendText}</div>
+          {insight.soilTrendText && (
+            <div className="text-sm text-on-surface leading-relaxed mt-1">{insight.soilTrendText}</div>
+          )}
           <div className="h-px bg-surf-var my-2.5" />
           <div className="text-sm text-on-surface leading-relaxed">{insight.impactText}</div>
           <div className="flex gap-4 mt-3 pt-3 border-t border-surf-var">
             <div className="text-center">
-              <div className="text-md font-extrabold text-primary">{insight.totalRainMm7d}</div>
+              <div className="text-md font-extrabold text-primary">{insight.totalRainMm7d.toFixed(1)}</div>
               <div className="text-2xs text-on-surf-var mt-0.5">มม. ฝนสะสม 7 วัน</div>
             </div>
             <div className="text-center">
-              <div className="text-md font-extrabold text-primary">{insight.avgTempC7d}</div>
+              <div className="text-md font-extrabold text-primary">{insight.avgTempC7d.toFixed(1)}</div>
               <div className="text-2xs text-on-surf-var mt-0.5">°C เฉลี่ย 7 วัน</div>
             </div>
           </div>
