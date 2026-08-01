@@ -210,3 +210,33 @@ temperature is shown for context, not driving a rule).
 - Switching to TMD (Thai Meteorological Department) as the data source — Open-Meteo was chosen for zero
   setup/no API key during development; revisit if the client specifically requires an official Thai
   government data source for TGO submission purposes.
+
+## 8. Post-review corrections (found during final whole-branch review, 2026-08-01)
+
+These override anything in §4/§5 above that conflicts:
+
+- **Trend must use every day with a water-level reading, not just weather-matched days.**
+  `past_days=7&forecast_days=0` never includes "today" — if the trend calculation only
+  considers days that also have matching Open-Meteo data, today's reading (always present,
+  from the farmer's own sensor) gets silently dropped, and the trend sentence always
+  describes yesterday while the chart/AWD card show today. Compute `first`/`last`/`delta`/
+  the consecutive-day count over the full water-level day list. Only `totalRainMm7d`/
+  `avgTempC7d` should be restricted to days that actually have matching weather data.
+- **Day-bucketing timezone must match on both sides of the join.** If telemetry is bucketed
+  into calendar days using UTC (as this reference implementation does), request Open-Meteo
+  with `timezone=UTC` too — not a local timezone like `Asia/Bangkok` — or the two sides will
+  disagree about where a day boundary falls and misjoin rain data against the wrong day.
+  Whichever zone you pick, both sides must use the same one.
+- **Cache failures too, with a shorter TTL, and de-duplicate concurrent requests.** A failed
+  Open-Meteo call must not force every dashboard poll to re-attempt it and eat the full fetch
+  timeout — cache the negative result for a short window (e.g. 10 minutes) separately from
+  the 6h positive-result TTL, and share one in-flight promise across concurrent callers for
+  the same cache key so an outage doesn't cause a thundering herd of identical requests.
+- **Soil moisture is now in scope** (TOR 5.1.4-1/5.1.4-2 name it explicitly; the first
+  implementation round covered water level only). `chart7d` entries now also carry
+  `soilMoisturePct` (from `Telemetry.soilMoistureLevel`, nullable), and `insight` gains a
+  `soilTrendText` field (nullable — `null` when fewer than 2 days have a soil-moisture
+  reading), computed with its own threshold (5 percentage points) using the same
+  rising/falling/stable logic as the water-level trend, independently of it. Soil moisture
+  is **not** part of the impact analysis (TOR 5.1.4-3 only asks about rainfall/temperature's
+  effect on water status) and does not get its own chart series — text-only for now.
