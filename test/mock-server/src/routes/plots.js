@@ -198,12 +198,15 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
     if (!latestPerDay.has(dayKey)) latestPerDay.set(dayKey, r) // rows are desc, so first-seen = latest that day
   }
   const chartRows = Array.from(latestPerDay.values()).slice(0, 7)
+  const waterLevelCmFor = (r) => (device ? Number((device.sensorOffsetCm - r.waterLevel).toFixed(1)) : 0)
+
   const toChart = (rows, pick) =>
     [...rows].reverse().map((r) => ({ label: r.createdAt.toISOString().slice(5, 10), value: pick(r) }))
 
   const chartDays = [...chartRows].reverse().map((r) => ({
     label: r.createdAt.toISOString().slice(5, 10),
-    waterLevelCm: device ? Number((device.sensorOffsetCm - r.waterLevel).toFixed(1)) : 0,
+    waterLevelCm: waterLevelCmFor(r),
+    soilMoisturePct: r.soilMoistureLevel ?? null,
   }))
   const climate = await computeClimateAnalysis({ device, chartDays })
 
@@ -238,7 +241,7 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
         disclaimer: 'ข้อมูลตรวจวัดเสริมเพื่อติดตามผล ไม่ใช่ค่าที่ใช้คำนวณคาร์บอนเครดิตอย่างเป็นทางการ',
       },
       soil: { moisturePct: latest?.soilMoistureLevel ?? null, status: 'normal' },
-      chartWater7d: toChart(chartRows, (r) => device ? Number((device.sensorOffsetCm - r.waterLevel).toFixed(1)) : 0),
+      chartWater7d: toChart(chartRows, waterLevelCmFor),
       chartGas7d: toChart(chartRows, (r) => r.methaneLevel ?? 0),
       alerts: [],
       lastUpdated: latest?.createdAt ?? new Date().toISOString(),

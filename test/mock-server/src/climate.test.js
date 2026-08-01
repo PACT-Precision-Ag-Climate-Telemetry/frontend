@@ -94,4 +94,32 @@ describe('mergeAndAnalyzeClimate', () => {
     assert.equal(result.insight, null)
     assert.equal(result.chart7d.length, 2)
   })
+
+  test('trend uses the full chartDays window even when weather data does not cover every day (e.g. today is excluded by past_days)', () => {
+    const chartDays = [
+      { label: '07-29', waterLevelCm: 8.0 },
+      { label: '07-30', waterLevelCm: 6.0 },
+      { label: '07-31', waterLevelCm: 4.0 }, // "today" — no matching weather day below
+    ]
+    const dailyWeather = weather(
+      ['2026-07-29', '2026-07-30'], // weather window stops at yesterday, like real Open-Meteo past_days
+      [0.0, 0.0],
+      [29, 29],
+    )
+    const result = mergeAndAnalyzeClimate(chartDays, dailyWeather)
+    assert.equal(result.insight.trend, 'falling')
+    assert.equal(result.insight.trendText, 'ระดับน้ำมีแนวโน้มลดลงต่อเนื่อง 3 วัน (จาก 8.0 ซม. เหลือ 4.0 ซม.)')
+  })
+
+  test('soil moisture trend is computed independently of water-level trend and rain data', () => {
+    const chartDays = [
+      { label: '07-25', waterLevelCm: 5.0, soilMoisturePct: 30.0 },
+      { label: '07-26', waterLevelCm: 5.0, soilMoisturePct: 25.0 },
+      { label: '07-27', waterLevelCm: 5.0, soilMoisturePct: 20.0 },
+    ]
+    const dailyWeather = weather(['2026-07-25', '2026-07-26', '2026-07-27'], [1.0, 2.0, 1.0], [28, 28, 28])
+    const result = mergeAndAnalyzeClimate(chartDays, dailyWeather)
+    assert.equal(result.insight.trend, 'stable')
+    assert.equal(result.insight.soilTrendText, 'ความชื้นดินมีแนวโน้มลดลง (จาก 30.0% เหลือ 20.0%)')
+  })
 })
