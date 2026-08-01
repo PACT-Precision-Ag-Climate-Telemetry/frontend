@@ -46,7 +46,7 @@ export default function SelectPlot() {
           <div className="text-xs font-bold text-on-surf-var">เลือกแปลงนา</div>
         </div>
         <div className="scroll-area">
-          <div className="p-4 md:p-0 md:max-w-3xl md:mx-auto md:pt-8">
+          <div className="p-4 md:p-0 md:max-w-3xl md:w-full md:mx-auto md:pt-8">
             <div className="text-base font-extrabold text-on-surface mb-1">เลือกแปลงนาของท่าน</div>
             <div className="text-xs text-on-surf-var mb-4">ท่านมี {plots.length} แปลงนา กรุณาเลือกแปลงที่ต้องการดู</div>
             {plots.map((plot) => (

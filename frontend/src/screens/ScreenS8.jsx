@@ -47,7 +47,7 @@ export default function ScreenS8({ showToast }) {
       </div>
 
       <div className="scroll-area">
-        <div className="p-4 pb-4 md:max-w-2xl md:mx-auto md:pt-8">
+        <div className="p-4 pb-4 md:max-w-2xl md:w-full md:mx-auto md:pt-8">
           <ProfileCard name={farmerName} plotId={plot.id} />
 
           {plots.length > 1 && (

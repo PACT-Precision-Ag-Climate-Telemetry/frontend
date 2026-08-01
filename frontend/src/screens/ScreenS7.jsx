@@ -111,7 +111,7 @@ export default function ScreenS7({ showToast }) {
         </div>
 
         <div className="scroll-area">
-          <div className="p-4 pb-4 md:max-w-2xl md:mx-auto md:pt-8">
+          <div className="p-4 pb-4 md:max-w-2xl md:w-full md:mx-auto md:pt-8">
           {/* Progress bar */}
           <div className="bg-white rounded-[20px] p-5 mb-3.5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
             <div className="text-sm font-extrabold text-on-surface mb-2">ความคืบหน้าฤดูกาล</div>

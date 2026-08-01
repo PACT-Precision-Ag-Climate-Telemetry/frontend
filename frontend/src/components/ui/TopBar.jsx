@@ -1,6 +1,6 @@
 ﻿export default function TopBar({ onBack, title = 'AgriCarbon', right }) {
   return (
-    <div className="top-bar">
+    <div className="top-bar md:hidden">
       {onBack ? (
         <button className="w-10 h-10 rounded-full border-none bg-transparent cursor-pointer text-xl text-primary flex items-center justify-center transition-colors hover:bg-primary-light" onClick={onBack}>
           ←

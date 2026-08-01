@@ -19,6 +19,15 @@ const WATER_CATEGORY_LABELS = {
   continuous_flooding: 'น้ำขังตลอด',
 }
 
+// Semantic meaning behind each key (backend sends these color-key strings directly, e.g.
+// `awd.statusColor`, so the keys themselves stay green/yellow/orange/red/gray — but every card
+// pulls its badge color AND its background tint from the SAME key here, which is what keeps
+// them paired instead of mismatched):
+//   green  = success / ปกติ, no action needed
+//   yellow = caution / เฝ้าระวัง, approaching a threshold
+//   orange = warning / ต้องดำเนินการ, action needed now
+//   red    = danger / วิกฤต, most severe
+//   gray   = neutral / ไม่ทราบสถานะ, insufficient data
 const STATUS_COLOR_MAP = { green: '#1a7a45', yellow: '#f59e0b', orange: '#e65100', red: '#c0392b', gray: '#707973' }
 const STATUS_BG_MAP = { green: '#e2f5eb', yellow: '#fff3cd', orange: '#fff3e0', red: '#ffebee', gray: '#f0f0f0' }
 
@@ -183,7 +192,7 @@ export default function ScreenS6({ showToast }) {
       </div>
 
       <div className="scroll-area">
-        <div className="px-3.5 pb-4">
+        <div className="px-3.5 pb-4 md:max-w-6xl md:mx-auto md:pt-8 md:w-full">
           {plots.length > 1 && (
             <div className="flex gap-2 mt-3 mb-1 overflow-x-auto">
               {plots.filter((p) => p.deviceId).map((p) => (
@@ -195,7 +204,7 @@ export default function ScreenS6({ showToast }) {
               ))}
             </div>
           )}
-          <div className="md:grid md:grid-cols-3 md:gap-3 md:items-start">
+          <div className="md:grid md:grid-cols-3 md:gap-3 md:items-stretch">
             <CreditCard
               credit={d.totalCreditTco2e}
               area={d.areaRai}
@@ -208,38 +217,52 @@ export default function ScreenS6({ showToast }) {
             <AdvisoryCard advisory={d.advisory} />
           </div>
 
+          {/* Desktop grid order (md:order-*) intentionally diverges from DOM/mobile order:
+              mobile keeps the original stacked flow (map → sensors → chart → history), while
+              desktop places the map and CH4/CO2/soil sensor row side by side at the same level,
+              then the AWD history, then the 7-day chart spanning the full grid width at the
+              bottom — per the requested desktop redesign. */}
           <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
-            <div>
+            <div className="md:order-1">
               {plotDevice && (
                 <>
                   <button
                     onClick={() => setMapExpanded(!mapExpanded)}
-                    className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5"
+                    className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5 md:hidden"
                     style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
                   >
                     <span>ตำแหน่งแปลงนา</span>
                     <span className="text-on-surf-var">{mapExpanded ? '▲' : '▼'}</span>
                   </button>
-                  {mapExpanded && (
-                    <div className="mb-2.5">
-                      <DeviceMap devices={[{ ...plotDevice, plotName: d.plotName }]} height="260px" zoom={15} />
-                    </div>
-                  )}
+                  <div className={`mb-2.5 ${mapExpanded ? '' : 'hidden md:block'}`}>
+                    <div className="hidden md:block text-xs font-extrabold text-primary tracking-[0.06em] mb-2">ตำแหน่งแปลงนา</div>
+                    <DeviceMap devices={[{ ...plotDevice, plotName: d.plotName }]} height="260px" zoom={15} />
+                  </div>
                 </>
               )}
+            </div>
 
+            <div className="md:order-2">
               <button
                 onClick={() => setSensorExpanded(!sensorExpanded)}
-                className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5"
+                className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5 md:hidden"
                 style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
               >
                 <span>เซนเซอร์เสริม (CH₄ · CO₂ · ความชื้น)</span>
                 <span className="text-on-surf-var">{sensorExpanded ? '▲' : '▼'}</span>
               </button>
-              {sensorExpanded && <SensorGrid gas={gasForGrid} soil={soilForGrid} />}
+              <div className={sensorExpanded ? '' : 'hidden md:block'}>
+                <div className="hidden md:block text-xs font-extrabold text-primary tracking-[0.06em] mb-2">เซนเซอร์เสริม (CH₄ · CO₂ · ความชื้น)</div>
+                <SensorGrid gas={gasForGrid} soil={soilForGrid} />
+              </div>
             </div>
 
-            <div>
+            <div className="md:order-3 md:col-span-2">
+              <AwdCycleHistory cycles={cyclesForHistory} />
+              {d.alerts?.length > 0 && <AlertsList alerts={d.alerts.map((a) => ({ id: a.id, severity: a.severity, message: a.message, created_at: a.createdAt }))} />}
+            </div>
+
+            <div className="md:order-4 md:col-span-2">
               {(gasChart.length > 0 || waterChart.length > 0) && (
                 <>
                   <div className="flex gap-2 my-1.5">
@@ -262,8 +285,6 @@ export default function ScreenS6({ showToast }) {
                   )}
                 </>
               )}
-              <AwdCycleHistory cycles={cyclesForHistory} />
-              {d.alerts?.length > 0 && <AlertsList alerts={d.alerts.map((a) => ({ id: a.id, severity: a.severity, message: a.message, created_at: a.createdAt }))} />}
             </div>
           </div>
 
@@ -285,30 +306,34 @@ export default function ScreenS6({ showToast }) {
 function CreditCard({ credit, area, disclaimer }) {
   const baht = Math.round(credit * 500)
   return (
-    <div className="rounded-3xl p-5 my-3.5 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
-      <div className="text-xs font-extrabold text-white/70 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
-      <div className="text-5xl md:text-3xl font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
-      <div className="text-sm text-white/80 mb-3.5">tCO₂e</div>
-      <div className="h-px bg-white/15 mb-3.5" />
-      <div className="flex justify-between">
-        <div className="text-center">
-          <div className="text-md font-extrabold text-sec-cont">{baht.toLocaleString()}</div>
-          <div className="text-2xs text-white/60 mt-0.5">บาท</div>
-        </div>
-        <div className="w-px bg-white/15" />
-        <div className="text-center">
-          <div className="text-md font-extrabold text-white">{area}</div>
-          <div className="text-2xs text-white/60 mt-0.5">ไร่</div>
-        </div>
-        <div className="w-px bg-white/15" />
-        <div className="text-center">
-          <div className="text-md font-extrabold text-on-primary-cont">Premium T-VER</div>
-          <div className="text-2xs text-white/60 mt-0.5">มาตรฐาน</div>
-        </div>
+    <div className="rounded-3xl p-5 my-3.5 md:my-0 relative overflow-hidden h-full flex flex-col justify-between" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
+      <div>
+        <div className="text-xs font-extrabold text-white/70 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
+        <div className="text-5xl md:text-3xl font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
+        <div className="text-sm text-white/80 mb-3.5">tCO₂e</div>
       </div>
-      {disclaimer && (
-        <div className="text-2xs text-white/60 mt-3 leading-tight">{disclaimer}</div>
-      )}
+      <div>
+        <div className="h-px bg-white/15 mb-3.5" />
+        <div className="flex justify-between">
+          <div className="text-center">
+            <div className="text-md font-extrabold text-sec-cont">{baht.toLocaleString()}</div>
+            <div className="text-2xs text-white/60 mt-0.5">บาท</div>
+          </div>
+          <div className="w-px bg-white/15" />
+          <div className="text-center">
+            <div className="text-md font-extrabold text-white">{area}</div>
+            <div className="text-2xs text-white/60 mt-0.5">ไร่</div>
+          </div>
+          <div className="w-px bg-white/15" />
+          <div className="text-center">
+            <div className="text-md font-extrabold text-on-primary-cont">Premium T-VER</div>
+            <div className="text-2xs text-white/60 mt-0.5">มาตรฐาน</div>
+          </div>
+        </div>
+        {disclaimer && (
+          <div className="text-2xs text-white/60 mt-3 leading-tight">{disclaimer}</div>
+        )}
+      </div>
     </div>
   )
 }
@@ -323,17 +348,17 @@ function AdvisoryCard({ advisory }) {
   const label = ADVISORY_LABELS[advisory.action] || advisory.action
 
   return (
-    <div className="rounded-3xl p-5 mb-2.5" style={{ background: bg, border: `2px solid ${color}`, boxShadow: `0 4px 20px ${color}20` }}>
-      <div className="flex items-center justify-between mb-1.5">
-        <div className="text-xs font-extrabold tracking-[0.06em]" style={{ color }}>คำแนะนำการให้น้ำ</div>
-        <div className="rounded-2xl px-4 py-1.5" style={{ backgroundColor: color }}>
+    <div className="rounded-3xl p-5 mb-2.5 md:mb-0 h-full flex flex-col justify-between" style={{ background: bg, border: `2px solid ${color}`, boxShadow: `0 4px 20px ${color}20` }}>
+      <div>
+        <div className="text-xs font-extrabold tracking-[0.06em] mb-2" style={{ color }}>คำแนะนำการให้น้ำ</div>
+        <div className="inline-block rounded-2xl px-4 py-1.5 mb-2" style={{ backgroundColor: color }}>
           <div className="text-sm font-extrabold text-white">{label}</div>
         </div>
+        <div className="text-sm text-on-surface leading-relaxed">{advisory.reasonText}</div>
       </div>
-      <div className="text-sm text-on-surface leading-relaxed">{advisory.reasonText}</div>
 
       {advisory.variablesUsed?.length > 0 && (
-        <>
+        <div>
           <button
             onClick={() => setExpanded(!expanded)}
             className="text-2xs font-bold mt-2 underline cursor-pointer bg-transparent border-none p-0"
@@ -351,7 +376,7 @@ function AdvisoryCard({ advisory }) {
               ))}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   )
@@ -369,7 +394,7 @@ function AwdCard({ awd, thresholds, statusColor, statusBg, statusBorder }) {
   const markerAwdPct = Math.max(0, Math.min(100, ((rangeMax - awd_target) / rangeSpan) * 100))
 
   return (
-    <div className="rounded-3xl p-5 mb-2.5" style={{ background: statusBg, border: `2px solid ${statusBorder}`, boxShadow: `0 4px 20px ${statusBorder}20` }}>
+    <div className="rounded-3xl p-5 mb-2.5 md:mb-0 h-full flex flex-col justify-between" style={{ background: statusBg, border: `2px solid ${statusBorder}`, boxShadow: `0 4px 20px ${statusBorder}20` }}>
       <div className="flex justify-between items-start mb-3.5">
         <div>
           <div className="text-xs font-extrabold tracking-[0.06em] mb-1" style={{ color: statusColor }}>ระดับน้ำ AWD</div>
@@ -383,10 +408,11 @@ function AwdCard({ awd, thresholds, statusColor, statusBg, statusBorder }) {
             </div>
           )}
         </div>
-        <div className="rounded-2xl px-4 py-1.5 mt-1" style={{ backgroundColor: statusColor }}>
+        <div className="rounded-2xl px-4 py-1.5 mt-1 shrink-0 max-w-[45%] text-right" style={{ backgroundColor: statusColor }}>
           <div className="text-sm font-extrabold text-white">{awd.status_label}</div>
         </div>
       </div>
+      <div>
       <div className="relative h-2.5 bg-surf-var rounded-[5px] mt-1">
         <div
           className="absolute h-full"
@@ -413,6 +439,7 @@ function AwdCard({ awd, thresholds, statusColor, statusBg, statusBorder }) {
           <span>ข้อมูลระดับน้ำยังไม่ยืนยัน</span>
         </div>
       )}
+      </div>
     </div>
   )
 }
@@ -554,14 +581,15 @@ function AwdCycleHistory({ cycles }) {
     <>
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5"
+        className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5 md:hidden"
         style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
       >
         <span>ประวัติรอบ AWD</span>
         <span className="text-on-surf-var">{expanded ? '▲' : '▼'}</span>
       </button>
+      <div className="hidden md:block text-xs font-extrabold text-primary tracking-[0.06em] mb-2">ประวัติรอบ AWD</div>
 
-      {expanded && (
+      <div className={expanded ? '' : 'hidden md:block'}>
         <div className="bg-white rounded-[20px] p-4 mb-2.5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
           {cycles.map((cycle) => {
             const isCompleted = cycle.status === 'completed'
@@ -596,7 +624,7 @@ function AwdCycleHistory({ cycles }) {
             )
           })}
         </div>
-      )}
+      </div>
     </>
   )
 }
