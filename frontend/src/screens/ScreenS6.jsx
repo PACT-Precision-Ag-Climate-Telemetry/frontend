@@ -260,6 +260,7 @@ export default function ScreenS6({ showToast }) {
             <div className="md:order-3 md:col-span-2">
               <AwdCycleHistory cycles={cyclesForHistory} />
               {d.alerts?.length > 0 && <AlertsList alerts={d.alerts.map((a) => ({ id: a.id, severity: a.severity, message: a.message, created_at: a.createdAt }))} />}
+              <ClimateInsightCard climate={d.climate} />
             </div>
 
             <div className="md:order-4 md:col-span-2">
@@ -278,7 +279,14 @@ export default function ScreenS6({ showToast }) {
                     >CH₄ 7 วัน</button>
                   </div>
                   {chartTab === 'water' && waterChart.length > 0 && (
-                    <ChartSection data={waterChart} maxV={Math.max(...waterChart.map((p) => Math.abs(p.value)), 1)} color="#0ea5e9" showThresholdLines thresholds={thresholds} />
+                    <ChartSection
+                      data={waterChart}
+                      maxV={Math.max(...waterChart.map((p) => Math.abs(p.value)), 1)}
+                      color="#0ea5e9"
+                      showThresholdLines
+                      thresholds={thresholds}
+                      rainData={d.climate?.dataAvailable ? (d.climate.chart7d || []).map((p) => ({ label: p.label, value: p.rainMm })) : null}
+                    />
                   )}
                   {chartTab === 'gas' && gasChart.length > 0 && (
                     <ChartSection data={gasChart} maxV={Math.max(...gasChart.map((p) => p.value), 1)} color="#2d6a4f" />
@@ -662,5 +670,36 @@ function AlertsList({ alerts }) {
         </div>
       ))}
     </>
+  )
+}
+
+function ClimateInsightCard({ climate }) {
+  if (!climate?.dataAvailable) return null
+  const insight = climate.insight
+
+  return (
+    <div className="bg-white rounded-3xl p-5 mb-2.5 md:mb-0" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
+      <div className="text-xs font-extrabold text-primary tracking-[0.06em] mb-2">ภูมิอากาศ</div>
+      {insight ? (
+        <>
+          <div className="text-sm text-on-surface leading-relaxed">{insight.trendText}</div>
+          <div className="h-px bg-surf-var my-2.5" />
+          <div className="text-sm text-on-surface leading-relaxed">{insight.impactText}</div>
+          <div className="flex gap-4 mt-3 pt-3 border-t border-surf-var">
+            <div className="text-center">
+              <div className="text-md font-extrabold text-primary">{insight.totalRainMm7d}</div>
+              <div className="text-2xs text-on-surf-var mt-0.5">มม. ฝนสะสม 7 วัน</div>
+            </div>
+            <div className="text-center">
+              <div className="text-md font-extrabold text-primary">{insight.avgTempC7d}</div>
+              <div className="text-2xs text-on-surf-var mt-0.5">°C เฉลี่ย 7 วัน</div>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="text-sm text-on-surf-var">ข้อมูลยังไม่พอสำหรับวิเคราะห์แนวโน้ม</div>
+      )}
+      <div className="text-2xs text-on-surf-var mt-2 leading-tight">{climate.disclaimer}</div>
+    </div>
   )
 }
