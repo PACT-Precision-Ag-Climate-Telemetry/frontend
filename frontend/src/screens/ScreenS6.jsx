@@ -508,9 +508,10 @@ function SensorGrid({ gas, soil }) {
   )
 }
 
-function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds }) {
+function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds, rainData }) {
   const maxH = 72
   const absMax = maxV || 1
+  const rainMax = rainData ? Math.max(...rainData.map((r) => r.value ?? 0), 1) : 1
 
   let marker0Top = null
   let markerAwdTop = null
@@ -547,10 +548,21 @@ function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds
             {data.map((d, i) => {
               const h = Math.max(4, Math.round((Math.abs(d.value) / absMax) * maxH))
               const isNegative = d.value < 0
+              const rainValue = rainData?.[i]?.value
+              const rainH = rainValue != null ? Math.max(2, Math.round((rainValue / rainMax) * maxH)) : 0
               return (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1">
                   <div className="text-2xs font-bold text-on-surf-var">{typeof d.value === 'number' ? d.value.toFixed(1) : d.value}</div>
-                  <div className="w-full rounded-t-md" style={{ height: `${h}px`, background: isNegative ? '#ef4444' : color }} />
+                  <div className="w-full flex items-end justify-center gap-0.5">
+                    <div className="flex-1 rounded-t-md" style={{ height: `${h}px`, background: isNegative ? '#ef4444' : color }} />
+                    {rainData && (
+                      <div
+                        className="w-1/3 rounded-t-md"
+                        style={{ height: rainValue != null ? `${rainH}px` : '0px', background: '#93c5fd' }}
+                        title={rainValue != null ? `ฝน ${rainValue.toFixed(1)} มม.` : 'ไม่มีข้อมูลฝนวันนี้'}
+                      />
+                    )}
+                  </div>
                 </div>
               )
             })}
@@ -561,6 +573,14 @@ function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds
             <div key={i} className="flex-1 text-center text-2xs font-semibold text-on-surf-var">{d.label}</div>
           ))}
         </div>
+        {rainData && (
+          <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-surf-var">
+            <div className="w-2.5 h-2.5 rounded-sm" style={{ background: color }} />
+            <span className="text-2xs text-on-surf-var">ระดับน้ำ (ซม.)</span>
+            <div className="w-2.5 h-2.5 rounded-sm ml-2" style={{ background: '#93c5fd' }} />
+            <span className="text-2xs text-on-surf-var">ฝน (มม.)</span>
+          </div>
+        )}
       </div>
     </>
   )
