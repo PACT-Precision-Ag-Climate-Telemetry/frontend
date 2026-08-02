@@ -1,4 +1,3 @@
-// test/mock-server/src/weatherClient.js
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000
 const NEGATIVE_CACHE_TTL_MS = 10 * 60 * 1000
 const FETCH_TIMEOUT_MS = 5000
