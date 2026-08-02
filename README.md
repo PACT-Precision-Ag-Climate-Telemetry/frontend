@@ -1,151 +1,162 @@
 # AgriCarbon
 
-แพลตฟอร์มคาร์บอนเครดิตสำหรับนาข้าวไทย ใช้เทคนิค **Alternate Wetting and Drying (AWD)** ลดการปล่อย
-ก๊าซมีเทนจากนาข้าว แล้วแปลงเป็นคาร์บอนเครดิตตามมาตรฐาน **T-VER-P-METH-13-08** ของ TGO
+A carbon-credit platform for Thai rice paddies. It uses **Alternate Wetting and Drying (AWD)** to
+cut methane emissions from flooded rice fields and converts the reduction into carbon credits under
+**T-VER-P-METH-13-08**, administered by TGO (Thailand Greenhouse Gas Management Organization).
 
-จุดต่างคือใช้ **ฮาร์ดแวร์ IoT วัดข้อมูลจริงจากแปลงนา** (ระดับน้ำ, CH₄, CO₂, ความชื้นดิน) เป็นหลักฐาน
-ประกอบ MRV แทนการอ้างค่า default ของ IPCC ล้วนๆ
+What sets it apart is the use of **IoT hardware taking real measurements in the field** (water
+level, CH₄, CO₂, soil moisture) as MRV evidence, rather than relying on IPCC default values alone.
 
-> **ก่อนแก้โค้ดที่เกี่ยวกับการคำนวณเครดิต อ่าน [`CLAUDE.md`](CLAUDE.md) ก่อน** — ในนั้นมีกฎโดเมนที่ห้าม
-> ละเมิด เช่น **ห้ามนำค่า ppm จากเซนเซอร์ก๊าซไปคำนวณเครดิตเด็ดขาด** (ระเบียบวิธีไม่รับ) ตัวเลขเครดิต
-> คำนวณจากหมวดหมู่การจัดการน้ำที่จำแนกจากระดับน้ำเท่านั้น
+> **Read [`CLAUDE.md`](CLAUDE.md) before touching anything that affects credit calculation.** It
+> carries the domain rules that must not be broken — most importantly, **gas-sensor ppm readings
+> must never feed a credit calculation** (the methodology does not accept them). The credit figure
+> is derived solely from the water-management category classified from water level.
 
 ---
 
-## โครงสร้าง repo
+## Repository Layout
 
-| ไดเรกทอรี | คืออะไร |
+| Directory | Contents |
 |---|---|
-| `frontend/` | React 18 + Vite + Tailwind — แอปเกษตรกรและหน้า admin |
-| `mock-server/` | Node + Express + Prisma/SQLite — backend |
-| `docs/` | API contract และเอกสารส่งมอบ |
-| `docs/superpowers/` | spec + plan ย้อนหลังของแต่ละรอบงาน |
+| `frontend/` | React 18 + Vite + Tailwind — the farmer app and the admin console |
+| `mock-server/` | Node + Express + Prisma/SQLite — the backend |
+| `docs/` | API contract and handoff documents |
+| `docs/superpowers/` | Archived specs and plans, one set per work cycle |
 
-**`mock-server/` ไม่ใช่ test fixture** แม้ชื่อจะว่า mock — ในนั้นคือตรรกะโดเมนหลักของโปรเจกต์จริง
-(สูตร IPCC Tier 1, การจำแนกหมวดหมู่การจัดการน้ำจาก telemetry, rule-based advisory engine, schema)
-ถ้าคุณกำลังสร้าง backend ตัวจริง ให้ใช้ไฟล์ในนี้เป็น reference implementation
+**`mock-server/` is not a test fixture** despite the name. It holds the project's real domain logic:
+the IPCC Tier 1 formulas, water-management classification from telemetry, the rule-based advisory
+engine, and the schema. If you are building the production backend, treat these files as the
+reference implementation.
 
-ไฟล์ที่ควรอ่านก่อนถ้าจะทำ backend จริง:
+Start with these:
 
-- `mock-server/src/credit.js` — ค่าคงที่ IPCC (SFw/SFp/CFOA) และสูตรคำนวณ ER
-- `mock-server/src/awdCycles.js` — จำแนกฤดูเป็นหมวดหมู่การจัดการน้ำจาก telemetry ดิบ
-- `mock-server/src/advisory.js` — decision table 6 ขั้นของคำแนะนำการให้น้ำ
-- `mock-server/prisma/schema.prisma` — โครงสร้างข้อมูลทั้งหมด
+- `mock-server/src/credit.js` — IPCC constants (SFw/SFp/CFOA) and the ER formula
+- `mock-server/src/awdCycles.js` — classifies a season into a water-management category from raw telemetry
+- `mock-server/src/advisory.js` — the six-step decision table behind irrigation recommendations
+- `mock-server/prisma/schema.prisma` — the full data model
 
 ---
 
-## สิ่งที่ต้องมี
+## Requirements
 
-- **Node.js 20 ขึ้นไป** (พัฒนาและทดสอบบน 22.12) — ต่ำกว่านี้จะพังเพราะโค้ดใช้ `fetch` ในตัว,
-  `node --test` และ `node --watch`
+- **Node.js 20 or newer** (developed and tested on 22.12). Older versions will fail: the code relies
+  on built-in `fetch`, `node --test`, and `node --watch`.
 - npm
 
 ---
 
-## ติดตั้งและรัน
+## Setup
 
-ต้องเปิด **2 เทอร์มินัลพร้อมกัน** — frontend เรียก API จาก backend ตลอดเวลา ถ้าเปิดแค่ frontend
-จะเจอ `Failed to fetch` ทุกหน้า
+You need **two terminals running at once**. The frontend calls the API continuously; with only the
+frontend up, every page fails with `Failed to fetch`.
 
 ### 1. Backend (`mock-server/`)
 
 ```bash
 cd mock-server
 npm install
-cp .env.example .env        # ค่า default ใช้ได้เลย ไม่ต้องแก้
-npx prisma migrate dev      # สร้าง SQLite DB + ตาราง
-npm run seed                # ใส่ device และข้อมูลตัวอย่าง
+cp .env.example .env        # defaults work as-is
+npx prisma migrate dev      # create the SQLite database and tables
+npm run seed                # insert demo devices and sample data
 npm run dev                 # http://localhost:4000
 ```
 
-ไฟล์ DB จะไปอยู่ที่ `mock-server/prisma/prisma/mock.db` (ซ้อน `prisma/` สองชั้นจริงๆ เพราะ Prisma
-ตีความ path ใน `DATABASE_URL` เทียบกับตำแหน่งไฟล์ schema) ใช้งานได้ปกติ ไม่ต้องแก้ — บอกไว้เผื่อ
-หาไฟล์ไม่เจอ ถ้าอยากเริ่มใหม่หมดให้ลบไฟล์นี้แล้วรัน `npx prisma migrate dev` กับ `npm run seed` ซ้ำ
+The database file lands at `mock-server/prisma/prisma/mock.db` — the `prisma/` segment really is
+doubled, because Prisma resolves the `DATABASE_URL` path relative to the schema file's own
+directory. This works correctly and needs no fix; it is documented here only so you can find the
+file. To start over, delete it and re-run `npx prisma migrate dev` and `npm run seed`.
 
 ### 2. Frontend (`frontend/`)
 
 ```bash
 cd frontend
 npm install
-cp .env.example .env.local  # ค่า default ใช้ได้เลย
+cp .env.example .env.local  # defaults work as-is
 npm run dev                 # http://localhost:5173
 ```
 
-เปิด http://localhost:5173
+Then open http://localhost:5173.
 
 ---
 
-## เข้าใช้งานครั้งแรก
+## First Login
 
-**ผู้ใช้ที่ seed ไว้ (`somchai@example.com`, `admin@example.com`) ล็อกอินไม่ได้** — seed สร้างแค่แถว
-user ไม่ได้สร้างรหัสผ่าน (Better Auth เก็บรหัสผ่านแยกในตาราง `account`) ทั้งสองมีไว้เป็นข้อมูลตัวอย่าง
-เฉยๆ
+**The seeded users (`somchai@example.com`, `admin@example.com`) cannot log in.** The seed script
+creates user rows but no passwords, which Better Auth stores separately in the `account` table.
+Both exist purely as sample data.
 
-ให้**สมัครสมาชิกใหม่ผ่านหน้าเว็บ** ที่ `/login` → แท็บ "สมัครสมาชิก" (รหัสผ่านอย่างน้อย 8 ตัวอักษร)
-แล้วระบบจะพาเข้า flow ลงทะเบียนแปลงนา 5 ขั้น ตอนผูกอุปกรณ์ให้เลือก `device-demo-0002` ซึ่ง seed
-ตั้งใจปล่อยว่างไว้ให้ claim ได้
+**Register a new account through the web UI instead:** go to `/login`, switch to the register tab,
+and sign up (passwords must be at least 8 characters). You will be taken through the five-step plot
+registration flow. When asked to link a device, pick `device-demo-0002` — the seed deliberately
+leaves it unclaimed for exactly this purpose.
 
-### ถ้าต้องการสิทธิ์ admin
+### Granting yourself admin access
 
-ยังไม่มี UI สำหรับเลื่อนสิทธิ์ ต้องแก้ในฐานข้อมูลตรงๆ:
+There is no UI for promoting a user yet, so edit the database directly:
 
 ```bash
 cd mock-server && npx prisma studio
 ```
 
-เปิดตาราง `user` หา user ที่เพิ่งสมัคร แล้วแก้ช่อง `role` เป็น `admin` จากนั้น logout/login ใหม่
-แล้วเข้า `/admin` ได้ (หน้านี้แก้ threshold ระดับน้ำที่ระบบใช้จำแนก AWD ได้จริง)
+Open the `user` table, find the account you just registered, and set its `role` field to `admin`.
+Log out and back in, and `/admin` becomes available — that console edits the water-level thresholds
+the system actually uses to classify AWD.
 
 ---
 
-## จำลองข้อมูลให้แดชบอร์ดขยับ
+## Simulating Live Data
 
-ข้อมูลจาก seed เป็นค่านิ่ง ถ้าอยากเห็นแดชบอร์ดเปลี่ยนสถานะ AWD และตัวเลขเครดิตเดินจริง:
+Seeded data is static. To watch the dashboard move through AWD phases and see the credit figure
+climb:
 
 ```bash
 cd mock-server
-npm run simulate                          # default: device-demo-0002 ทุก 2 วินาที
+npm run simulate                          # defaults to device-demo-0002 every 2 seconds
 npm run simulate -- --device=device-demo-0001 --interval=5000
 ```
 
-สคริปต์เขียน telemetry เป็นรอบ ระบายน้ำ/เติมน้ำสลับกัน และเร่งอายุฤดูกาลให้เร็วขึ้นทีละวันต่อ tick
-(ไม่งั้นตัวเลขเครดิตจะไม่ขยับ เพราะมันคิดจากจำนวนวันจริงตั้งแต่วันหว่าน) กด Ctrl+C เพื่อหยุด
+The script writes telemetry in a repeating drain/reflood pattern and also ages the target season's
+seed date forward one day per tick — without that, the credit figure would not move, since it
+scales with real elapsed days since planting. Press Ctrl+C to stop.
 
 ---
 
-## รันเทส
+## Tests
 
 ```bash
 cd mock-server && npm test     # 32 tests
 ```
 
-**ฝั่ง frontend ยังไม่มี test framework** — การเปลี่ยนแปลง UI ตรวจด้วยการเปิดเบราว์เซอร์ดูเท่านั้น
+**The frontend has no test framework.** UI changes are verified by hand in a browser.
 
 ---
 
-## ข้อจำกัดที่รู้ตัว
+## Known Limitations
 
-สิ่งเหล่านี้ยังไม่เสร็จโดยตั้งใจ อย่าเสียเวลาไล่หาสาเหตุ:
+These are unfinished by design. Don't spend time debugging them.
 
-- **Google login ใช้ไม่ได้** — ปุ่มมีอยู่จริงแต่ต่อไม่ครบทั้งสองฝั่ง ต้องทำทั้ง (1) ใส่
-  `VITE_GOOGLE_CLIENT_ID` ใน `frontend/.env.local` และ (2) เพิ่ม `socialProviders.google`
-  ใน `mock-server/src/auth.js` ซึ่งยังไม่มีเลย — ใส่แค่ฝั่งเดียวจะยังพังอยู่ ระหว่างนี้ใช้
-  email/password ได้ตามปกติ
-- **การแจ้งเตือน (alerts) ว่างเสมอ** — `GET /v1/user/plots/:plotId/dashboard` ส่ง `alerts: []`
-  ค้างไว้ ทั้งที่ frontend มีคอมโพเนนต์รอรับอยู่แล้ว ยังไม่มีตารางเก็บประวัติ (TOR 5.3.10)
-- **ค่า N2O ยังไม่ใช่ค่าที่วัดจริง** — มาจากช่วงที่เกษตรกรเลือกแล้วแปลงเป็นค่ากลาง และสมมติว่าใช้ยูเรีย
-  46-0-0 ทุกคน ต้องระบุเป็นข้อจำกัดตอนยื่นเอกสารให้ TGO ไม่ใช่นำเสนอเป็นค่าจริง
-- **ข้อมูลภูมิอากาศเป็นข้อมูลเสริมเท่านั้น** — ดึงจาก Open-Meteo มาวิเคราะห์แนวโน้ม ไม่เคยเข้าสูตร
-  คำนวณเครดิต เช่นเดียวกับค่า ppm จากเซนเซอร์ก๊าซ
+- **Google login does not work.** The button is real but the integration is incomplete on both
+  sides. Making it work requires (1) setting `VITE_GOOGLE_CLIENT_ID` in `frontend/.env.local` and
+  (2) adding `socialProviders.google` to `mock-server/src/auth.js`, which currently has no social
+  provider configured at all. Doing only one of the two will still fail. Email/password login works
+  normally in the meantime.
+- **Alerts are always empty.** `GET /v1/user/plots/:plotId/dashboard` returns a hardcoded
+  `alerts: []` even though the frontend component to render them already exists. There is no
+  history table yet (TOR 5.3.10).
+- **The N2O figure is not a measurement.** It comes from a range the farmer selects, converted to
+  that range's midpoint, and assumes urea 46-0-0 for everyone. This must be declared as a limitation
+  in any TGO submission rather than presented as measured fact.
+- **Climate data is supplementary only.** Open-Meteo data drives trend analysis and never enters the
+  credit formula — the same rule that applies to gas-sensor ppm readings.
 
 ---
 
-## แก้ปัญหาที่เจอบ่อย
+## Troubleshooting
 
-| อาการ | สาเหตุ |
+| Symptom | Cause |
 |---|---|
-| `Failed to fetch` ทุกหน้า | mock-server ไม่ได้รัน — เปิดเทอร์มินัลที่สองแล้ว `npm run dev` ใน `mock-server/` |
-| `Parameter client_id is not set correctly` | กดปุ่ม Google login ซึ่งยังต่อไม่ครบ (ดูหัวข้อข้อจำกัด) ใช้ email/password แทน |
-| ล็อกอินด้วย `somchai@example.com` ไม่ผ่าน | ผู้ใช้ที่ seed ไว้ไม่มีรหัสผ่าน ต้องสมัครใหม่เอง |
-| แดชบอร์ดว่าง ไม่มีกราฟ | แปลงยังไม่ได้ผูกอุปกรณ์ หรืออุปกรณ์ยังไม่มี telemetry — ลอง `npm run simulate` |
-| CORS error ในคอนโซล | `CORS_ORIGIN` ใน `mock-server/.env` ไม่ตรงกับพอร์ตที่ Vite รันจริง |
+| `Failed to fetch` on every page | The mock-server isn't running. Open a second terminal and run `npm run dev` in `mock-server/`. |
+| `Parameter client_id is not set correctly` | You clicked Google login, which is not fully wired (see Known Limitations). Use email/password. |
+| Login as `somchai@example.com` fails | Seeded users have no password. Register your own account. |
+| Dashboard is empty, no charts | The plot has no device linked, or the device has no telemetry. Try `npm run simulate`. |
+| CORS errors in the console | `CORS_ORIGIN` in `mock-server/.env` doesn't match the port Vite is actually serving on. |

@@ -1,101 +1,117 @@
 # AgriCarbon — Scope & Goal
 
-## โปรเจกต์นี้คืออะไร
+## What This Project Is
 
-แพลตฟอร์มคาร์บอนเครดิตสำหรับนาข้าวไทย ใช้เทคนิค **Alternate Wetting and Drying (AWD)** เพื่อลดการปล่อย
-ก๊าซมีเทน (CH₄) จากนาข้าว แล้วแปลงเป็นคาร์บอนเครดิตที่ขายได้จริงตามมาตรฐานไทย
+A carbon-credit platform for Thai rice paddies. It uses **Alternate Wetting and Drying (AWD)** to
+cut methane (CH₄) emissions from flooded rice fields and converts the reduction into sellable
+carbon credits under Thai standards.
 
-**จุดต่างจากคู่แข่ง:** คู่แข่งส่วนใหญ่คำนวณเครดิตจากค่า default ของ IPCC ล้วนๆ หรือใช้ดาวเทียม/โดรน
-สังเกตการณ์เท่านั้น — AgriCarbon ใช้ **ฮาร์ดแวร์ IoT วัดข้อมูลจริงจากแปลงนา** (ระดับน้ำ, CH₄, CO₂)
-เป็นหลักฐานประกอบ ทำให้ MRV (Measurement, Reporting, Verification) น่าเชื่อถือกว่า
+**What sets it apart:** most competitors compute credits from IPCC default values alone, or rely
+purely on satellite/drone observation. AgriCarbon uses **IoT hardware taking real measurements in
+the field** (water level, CH₄, CO₂) as supporting evidence, which makes its MRV (Measurement,
+Reporting, Verification) more defensible.
 
 ---
 
-## โครงสร้าง repo
+## Repository Layout
 
 ```
-frontend/       React 18 + Vite + Tailwind — ยังไม่มี test framework
-mock-server/    Node + Express + Prisma/SQLite — รัน `npm test` ได้ (node:test)
-docs/           API contract + เอกสารส่งมอบให้เพื่อนที่ทำ backend จริง
-docs/superpowers/  spec + plan ย้อนหลังของแต่ละรอบงาน
+frontend/          React 18 + Vite + Tailwind — no test framework yet
+mock-server/       Node + Express + Prisma/SQLite — run `npm test` (node:test)
+docs/              API contract and handoff documents
+docs/superpowers/  Archived specs and plans, one set per work cycle
 ```
 
-`mock-server/` **ไม่ใช่ test fixture** — มันคือ reference implementation ที่มีตรรกะโดเมนหลักของ
-โปรเจกต์อยู่จริง (สูตร IPCC Tier 1, การจำแนกหมวดหมู่การจัดการน้ำ, advisory engine, schema)
-เพื่อนที่ทำ backend จริงต้องอ่านไฟล์ในนี้เป็นหลัก เดิมเคยอยู่ที่ `test/mock-server/` — spec/plan
-เก่าใน `docs/superpowers/` ยังอ้าง path เดิมอยู่ ตั้งใจไม่แก้เพราะเป็นบันทึกย้อนหลังของงานที่ทำไปแล้ว
+`mock-server/` is **not a test fixture** despite the name. It is the reference implementation and
+holds the project's core domain logic: the IPCC Tier 1 formulas, water-management classification,
+the advisory engine, and the schema. Anyone building the production backend should read those
+files first. It previously lived at `test/mock-server/`; the archived specs and plans under
+`docs/superpowers/` still reference that old path, deliberately left unchanged because they are
+historical records of work already completed.
 
 ---
 
-## มาตรฐานที่อ้างอิง
+## Governing Standard
 
-**T-VER-P-METH-13-08** ("Enhanced Good Practices in Paddy Rice Field") ภายใต้ **Premium T-VER**
-ของ TGO (Thailand Greenhouse Gas Management Organization) — สอดคล้องกับ Paris Agreement Article 6.4
+**T-VER-P-METH-13-08** ("Enhanced Good Practices in Paddy Rice Field") under **Premium T-VER**,
+administered by TGO (Thailand Greenhouse Gas Management Organization) and aligned with Paris
+Agreement Article 6.4.
 
-ระเบียบวิธีอนุญาตวิธีคำนวณ ER (Emission Reduction) ได้ 3 แนวทาง:
+The methodology permits three approaches to calculating ER (Emission Reduction):
 
-| แนวทาง | เครื่องมือที่ต้องใช้ | AgriCarbon เลือกใช้ |
+| Approach | Required tooling | Used by AgriCarbon |
 |---|---|---|
-| 1. แบบจำลอง (CH4MOD, DNDC-Rice) | Input ดิน/ภูมิอากาศครบ | ไม่ใช้ |
-| 2. ตรวจวัดโดยตรง | Closed chamber + Gas Chromatograph | ไม่ใช้ (sensor ที่มีวัด ambient concentration ไม่ใช่ flux จาก chamber) |
-| **3. ค่าแนะนำ (IPCC default, Tier 1/2)** | ข้อมูลการจัดการน้ำ + ปุ๋ย | **✅ ใช้แนวทางนี้เป็นหลัก** |
+| 1. Modelling (CH4MOD, DNDC-Rice) | Complete soil/climate inputs | No |
+| 2. Direct measurement | Closed chamber + gas chromatograph | No — the deployed sensors read ambient concentration, not chamber flux |
+| **3. Recommended defaults (IPCC, Tier 1/2)** | Water and fertilizer management data | **✅ Primary approach** |
 
-**หลักการสำคัญที่สุด:** ตัวเลขเครดิตอย่างเป็นทางการคำนวณจาก **หมวดหมู่การจัดการน้ำ** (จำแนกจากระดับน้ำ
-ใต้ผิวดิน ผ่านสูตร IPCC Tier 1) — **ไม่ใช่คำนวณจากค่าความเข้มข้นก๊าซ (ppm) ที่วัดได้จาก sensor โดยตรง**
-เพราะ ambient ppm ไม่ใช่วิธีที่ระเบียบวิธียอมรับ ค่า CH₄/CO₂ ppm ใช้เป็น**ข้อมูลเสริมเพื่อการติดตามผล
-เท่านั้น** ต้องแยกออกจากตัวเลขเครดิตให้ชัดเจนเสมอ ทั้งใน UI และในการคำนวณ
+**The single most important rule:** the official credit figure is derived from the **water-management
+category** (classified from below-surface water level through the IPCC Tier 1 formula). It is
+**never derived from the gas concentrations (ppm) the sensors report**, because ambient ppm is not
+an approach the methodology accepts. CH₄/CO₂ ppm readings are **supplementary monitoring data
+only** and must stay visibly separated from the credit figure, both in the UI and in the
+calculation.
 
 ---
 
-## ฮาร์ดแวร์ (ESP32-S3-SIM7670G-4G)
+## Hardware (ESP32-S3-SIM7670G-4G)
 
-| Sensor | วัดอะไร | หมายเหตุ |
+| Sensor | Measures | Notes |
 |---|---|---|
-| HC-SR04P (ultrasonic) | ระดับน้ำ | ติดตั้งในท่อ pani-pipe เจาะรู (มาตรฐาน IRRI) — วัดได้ทั้งค่าบวก (น้ำขังเหนือดิน) และค่าลบ (ต่ำกว่าผิวดิน) |
-| MH-Z19B | CO₂ | ข้อมูลเสริม ไม่ใช้คำนวณเครดิต |
-| MQ-4 | CH₄ | ข้อมูลเสริม ไม่ใช้คำนวณเครดิต |
-| Capacitive Soil Moisture | ความชื้นดิน | ใช้ cross-check คุณภาพข้อมูลระดับน้ำได้ |
+| HC-SR04P (ultrasonic) | Water level | Mounted in a perforated pani-pipe (IRRI standard) — reads both positive values (standing water above soil) and negative ones (below the surface) |
+| MH-Z19B | CO₂ | Supplementary; never used for credit calculation |
+| MQ-4 | CH₄ | Supplementary; never used for credit calculation |
+| Capacitive soil moisture | Soil moisture | Usable as a cross-check on water-level data quality |
 
-**สาระสำคัญของระดับน้ำ (sign convention):**
+**Water-level sign convention — read this before touching anything water-related:**
 ```
 water_level_cm = sensor_offset_cm - measured_distance_cm
-บวก = น้ำขังเหนือผิวดิน  |  0 = ผิวดิน  |  ลบ = ต่ำกว่าผิวดิน (โซนตัดสิน AWD)
-เกณฑ์ AWD = -15 ซม. ใต้ผิวดิน
+positive = standing water above the soil surface
+zero     = at the soil surface
+negative = below the surface (the zone where AWD is judged)
+AWD threshold = -15 cm below the surface
 ```
-`sensor_offset_cm` คือระยะจากหน้าเซนเซอร์ถึงผิวดิน บันทึกครั้งเดียวตอนติดตั้งท่อ (มาตรฐาน IRRI = 15.0)
+`sensor_offset_cm` is the distance from the sensor face to the soil surface, recorded once when
+the pipe is installed (IRRI standard = 15.0).
 
 ---
 
-## หลักการคำนวณเครดิต (สรุปแนวคิด — ไม่ใช่ implementation)
+## How Credits Are Calculated (concept, not implementation)
 
 ```
-ระดับน้ำ (จาก sensor) → จำแนกหมวดหมู่การจัดการน้ำต่อฤดู (SFw)
+Water level (from sensor) → per-season water-management category (SFw)
                               │
                               ▼
-              สูตร IPCC Tier 1: E_CH4 = Ec,B × SFw × SFp × SFo
+              IPCC Tier 1: E_CH4 = Ec,B × SFw × SFp × SFo
                               │
                               ▼
                   ER = (Baseline - Project - N2O) × (1 - Ud)
 ```
 
-- **SFw** (ตัวปรับตามการจัดการน้ำ): ขังน้ำต่อเนื่อง = 1.00 / ระบายน้ำ 1 ครั้ง = 0.71 / ระบายน้ำหลายครั้ง (AWD) = 0.55
-- **SFp**: ตัวปรับตามการจัดการน้ำก่อนฤดูปลูก
-- **SFo**: ตัวปรับตามการจัดการฟาง (เผา/ไถกลบ/เอาออก/ปล่อยเน่าในน้ำ)
-- **N2O**: หักลบจากปุ๋ยไนโตรเจน — ตอนนี้**มีจุดเก็บข้อมูลจริงจากเกษตรกรแล้ว** (`ScreenS5.jsx` ให้เลือก
-  ช่วงปริมาณปุ๋ย แล้วแปลงเป็นค่ากลางของช่วง ส่งเป็น `fertilizerNKgPerRai`) แต่**ยังไม่ใช่ค่าที่วัดจริง**
-  เพราะเป็นค่ากลางของช่วงที่เกษตรกรกะเอา และ `credit.js` ยังสมมติว่าทุกคนใช้ยูเรีย 46-0-0
-  (`FERTILIZER_N_PERCENT = 0.46`) ส่วน `GWP_N2O` กับ `EF1` ยังเป็นค่า IPCC AR6 ที่ยังไม่ยืนยันกับ TGO
-  **ทั้งหมดนี้ต้องระบุเป็นข้อจำกัดตรงๆ ตอนยื่นเอกสารให้ TGO ไม่ใช่นำเสนอเป็นค่าจริง**
+- **SFw** (water-management factor): continuous flooding = 1.00 / single drainage = 0.71 /
+  multiple drainage (AWD) = 0.55
+- **SFp**: pre-season water-management factor
+- **SFo**: organic-amendment factor (straw burned / plowed under / removed / left to rot in water)
+- **N2O**: deducted for nitrogen fertilizer. Farmer-supplied data **is now collected**
+  (`ScreenS5.jsx` offers a fertilizer-quantity range, converts it to the range's midpoint, and
+  sends it as `fertilizerNKgPerRai`) — but it is **still not a measured value**: it is the midpoint
+  of a range the farmer estimated, and `credit.js` assumes everyone uses urea 46-0-0
+  (`FERTILIZER_N_PERCENT = 0.46`). `GWP_N2O` and `EF1` remain IPCC AR6 defaults not yet confirmed
+  with TGO. **All of this must be declared plainly as a limitation in any TGO submission, never
+  presented as measured fact.**
 
+---
 
-## สิ่งที่ต้องไม่ลืมตอนสร้างใหม่
+## Standing Rules
 
-1. ห้ามใช้ค่า `ch4_ppm` / `co2_ppm` ในการคำนวณเครดิตเด็ดขาด — ใช้แสดงผลเสริมเท่านั้น ✅ ทำแล้ว
-2. ห้าม hardcode threshold (-15, -10, +5 ซม.) ไว้ในโค้ด frontend — ต้องมาจาก backend เสมอ ✅ ทำแล้ว
-   (dashboard ดึงจาก `d.awd.thresholdsCm`, admin แก้ได้ผ่าน `PUT /v1/admin/thresholds`)
-3. `sensor_offset_cm` ต้องมีต่อ device — ถ้าไม่มีให้ default 15.0 **พร้อม log warning**
-   ⚠️ ทำครึ่งเดียว: default มีแล้ว (Prisma `@default(15.0)` และ `plots.js` `?? 15.0`) แต่ยังไม่เคย
-   log warning ที่ไหนเลย — ค่า fallback จึงเงียบสนิท ยังต้องทำ
-4. N2O ต้องแปะไว้เป็นข้อจำกัดที่รู้ตัว ไม่ใช่ค่าที่นำเสนอราวกับวัดจริง
-   ⚠️ ยังไม่ทำ: ฝั่ง UI ไม่มีคำว่า N2O อยู่เลยสักที่ ทั้งที่มันถูกหักออกจาก `totalCreditTco2e` จริง
-   เกษตรกรจึงไม่มีทางรู้ว่าตัวเลขปุ๋ยมาจากการเลือกช่วงแล้วแปลงเป็นค่ากลาง
+1. Never use `ch4_ppm` / `co2_ppm` in a credit calculation — display only. ✅ Holds
+2. Never hardcode thresholds (-15, -10, +5 cm) in frontend code — they must always come from the
+   backend. ✅ Holds (the dashboard reads `d.awd.thresholdsCm`; admins edit them via
+   `PUT /v1/admin/thresholds`)
+3. `sensor_offset_cm` must exist per device; if absent, default to 15.0 **and log a warning.**
+   ⚠️ Half done: the default exists (Prisma `@default(15.0)` and `?? 15.0` in `plots.js`) but no
+   warning is ever logged, so the fallback is silent. Still outstanding.
+4. The N2O figure must be surfaced as a known limitation, never presented as a measurement.
+   ⚠️ Not done: the string "N2O" appears nowhere in the UI, even though it is genuinely deducted
+   from `totalCreditTco2e`. Farmers have no way to know the fertilizer figure came from a
+   range-to-midpoint conversion.
