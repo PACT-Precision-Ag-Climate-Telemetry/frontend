@@ -1,10 +1,38 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
+build/
+.vite/
+
+# Environment — .env.example is the tracked template, real values stay local.
+# Note: a pattern here does NOT untrack a file that is already committed;
+# that needs `git rm --cached <file>`.
 .env
-.env.local
-*.env
+.env.*
 !.env.example
+
+# Local SQLite database and its transient journals (mock-server).
+# Recreate with: cd mock-server && npx prisma migrate dev && node src/seed.js
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
+
+# Logs and crash reports
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Superpowers scratch workspace. The specs and plans under docs/superpowers/
+# are tracked deliverables; this directory is per-run scratch and is not.
 .superpowers/
+
+# Editor and OS cruft
+.vscode/
+.idea/
+*.swp
 .DS_Store
+Thumbs.db
