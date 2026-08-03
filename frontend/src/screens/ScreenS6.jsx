@@ -15,6 +15,7 @@ import ChartSection from '../components/dashboard/ChartSection.jsx'
 import AwdCycleHistory from '../components/dashboard/AwdCycleHistory.jsx'
 import AlertsList from '../components/dashboard/AlertsList.jsx'
 import ClimateInsightCard from '../components/dashboard/ClimateInsightCard.jsx'
+import ForecastCard from '../components/dashboard/ForecastCard.jsx'
 
 const NAV_ITEMS = (navigate) => [
   { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
@@ -188,7 +189,10 @@ export default function ScreenS6({ showToast }) {
               <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5 md:hidden">SENSOR</div>
               <AwdCard awd={awdForCard} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusBorder} />
             </div>
-            <AdvisoryCard advisory={d.advisory} />
+            <div className="flex flex-col gap-2.5 h-full">
+              <AdvisoryCard advisory={d.advisory} />
+              <ForecastCard forecast={d.forecast} />
+            </div>
           </div>
 
           {/* Desktop grid order (md:order-*) intentionally diverges from DOM/mobile order:
