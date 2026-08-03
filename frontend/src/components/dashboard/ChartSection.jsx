@@ -1,4 +1,4 @@
-export default function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds, rainData }) {
+export default function ChartSection({ title, data, maxV, color, showThresholdLines, thresholds, rainData, forecastData }) {
   const maxH = 72
   const absMax = maxV || 1
   const rainMax = rainData ? Math.max(...rainData.map((r) => r.value ?? 0), 1) : 1
@@ -56,19 +56,51 @@ export default function ChartSection({ title, data, maxV, color, showThresholdLi
                 </div>
               )
             })}
+            {forecastData?.length > 0 && (
+              <div className="self-stretch border-l border-dashed border-on-surf-var opacity-40 mx-0.5" />
+            )}
+            {forecastData?.map((f, i) => {
+              const h = Math.max(4, Math.round((Math.abs(f.value) / absMax) * maxH))
+              const isNegative = f.value < 0
+              return (
+                <div key={`f${i}`} className="flex-1 flex flex-col items-center gap-1">
+                  <div className="text-2xs font-bold text-on-surf-var opacity-60">{f.value.toFixed(1)}</div>
+                  <div className="w-full flex items-end justify-center">
+                    <div
+                      className="flex-1 rounded-t-md border-2 border-dashed"
+                      style={{ height: `${h}px`, background: 'transparent', borderColor: isNegative ? '#ef4444' : color }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
         <div className="flex gap-[3px] mt-1">
           {data.map((d, i) => (
             <div key={i} className="flex-1 text-center text-2xs font-semibold text-on-surf-var">{d.label}</div>
           ))}
+          {forecastData?.length > 0 && <div className="w-px" />}
+          {forecastData?.map((f, i) => (
+            <div key={`fl${i}`} className="flex-1 text-center text-2xs font-semibold text-on-surf-var opacity-60">{f.label}</div>
+          ))}
         </div>
-        {rainData && (
+        {(rainData || forecastData?.length > 0) && (
           <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-surf-var">
             <div className="w-2.5 h-2.5 rounded-sm" style={{ background: color }} />
             <span className="text-2xs text-on-surf-var">ระดับน้ำ (ซม.)</span>
-            <div className="w-2.5 h-2.5 rounded-sm ml-2" style={{ background: '#93c5fd' }} />
-            <span className="text-2xs text-on-surf-var">ฝน (มม.)</span>
+            {rainData && (
+              <>
+                <div className="w-2.5 h-2.5 rounded-sm ml-2" style={{ background: '#93c5fd' }} />
+                <span className="text-2xs text-on-surf-var">ฝน (มม.)</span>
+              </>
+            )}
+            {forecastData?.length > 0 && (
+              <>
+                <div className="w-2.5 h-2.5 rounded-sm ml-2 border-2 border-dashed" style={{ borderColor: color }} />
+                <span className="text-2xs text-on-surf-var">พยากรณ์</span>
+              </>
+            )}
           </div>
         )}
       </div>

@@ -151,6 +151,10 @@ export default function ScreenS6({ showToast }) {
   const soilForGrid = { moisture_pct: d.soil.moisturePct, status: d.soil.status }
   const waterChart = (d.chartWater7d || []).map((p) => ({ label: p.label, value: p.value }))
   const gasChart = (d.chartGas7d || []).map((p) => ({ label: p.label, value: p.value }))
+  const forecastChart =
+    d.forecast?.dataAvailable && d.forecast.projected.length > 0
+      ? d.forecast.projected.map((p) => ({ label: `+${p.day}ว`, value: p.levelCm }))
+      : null
   const cyclesForHistory = (awdCycles || []).map((c) => ({
     id: c.id, cycle_number: c.cycleNumber, phase: c.phase, start_time: c.startTime, end_time: c.endTime,
     water_management_category: c.waterManagementCategory, sf_w_applied: c.sfWApplied, status: c.status,
@@ -259,11 +263,16 @@ export default function ScreenS6({ showToast }) {
                   {chartTab === 'water' && waterChart.length > 0 && (
                     <ChartSection
                       data={waterChart}
-                      maxV={Math.max(...waterChart.map((p) => Math.abs(p.value)), 1)}
+                      maxV={Math.max(
+                        ...waterChart.map((p) => Math.abs(p.value)),
+                        ...(forecastChart || []).map((p) => Math.abs(p.value)),
+                        1,
+                      )}
                       color="#0ea5e9"
                       showThresholdLines
                       thresholds={thresholds}
                       rainData={d.climate?.dataAvailable ? (d.climate.chart7d || []).map((p) => ({ label: p.label, value: p.rainMm })) : null}
+                      forecastData={forecastChart}
                     />
                   )}
                   {chartTab === 'gas' && gasChart.length > 0 && (
