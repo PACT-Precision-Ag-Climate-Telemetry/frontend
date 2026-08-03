@@ -55,13 +55,14 @@ router.get('/thresholds', requireSession, requireAdmin, async (req, res) => {
 })
 
 router.put('/thresholds', requireSession, requireAdmin, async (req, res) => {
-  const { floodMax, soilSurface, awdTarget, criticalDry, prepareBufferCm } = req.body
+  const { floodMax, soilSurface, awdTarget, criticalDry, prepareBufferCm, rainEffectivenessK } = req.body
   const patch = {}
   if (floodMax != null) patch.floodMax = Number(floodMax)
   if (soilSurface != null) patch.soilSurface = Number(soilSurface)
   if (awdTarget != null) patch.awdTarget = Number(awdTarget)
   if (criticalDry != null) patch.criticalDry = Number(criticalDry)
   if (prepareBufferCm != null) patch.prepareBufferCm = Number(prepareBufferCm)
+  if (rainEffectivenessK != null) patch.rainEffectivenessK = Number(rainEffectivenessK)
 
   try {
     const data = await updateThresholds(patch)

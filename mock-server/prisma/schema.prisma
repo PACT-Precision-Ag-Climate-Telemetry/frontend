@@ -176,13 +176,14 @@ model AwdCycle {
 }
 
 model ThresholdConfig {
-  id              String   @id @default("singleton")
-  floodMax        Float
-  soilSurface     Float
-  awdTarget       Float
-  criticalDry     Float
-  prepareBufferCm Float    @default(5)
-  updatedAt       DateTime @updatedAt
+  id                 String   @id @default("singleton")
+  floodMax           Float
+  soilSurface        Float
+  awdTarget          Float
+  criticalDry        Float
+  prepareBufferCm    Float    @default(5)
+  rainEffectivenessK Float    @default(0.8)
+  updatedAt          DateTime @updatedAt
 }
 
 model Milestone {
