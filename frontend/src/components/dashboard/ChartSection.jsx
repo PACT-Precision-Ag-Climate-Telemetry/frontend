@@ -148,23 +148,26 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
       ))}
       {rainData && rainVals.length > 0 && (
         <g>
+          {/* No unit caption here — it would land on top of the max tick, and the legend below
+              already says "ฝน (มม.)". */}
           <text x={W - PAD_R + 4} y={rainYOf(rainMax) + 2.5} fontSize="7" fill={RAIN} fontWeight="700">{rainMax.toFixed(0)}</text>
           <text x={W - PAD_R + 4} y={rainYOf(0) + 2.5} fontSize="7" fill={RAIN} fontWeight="700">0</text>
-          <text x={W - PAD_R + 4} y={PAD_T - 1} fontSize="6" fill={RAIN} opacity="0.8">มม.</text>
         </g>
       )}
 
       {/* soil surface and AWD threshold, now in the same coordinate space as the data */}
+      {/* Threshold captions sit at the LEFT edge: the right edge is where the forecast tail ends,
+          and a right-anchored caption lands straight on top of it. */}
       {typeof t.soil_surface === 'number' && (
         <g>
           <line x1={PAD_L} y1={yOf(t.soil_surface)} x2={W - PAD_R} y2={yOf(t.soil_surface)} stroke="#707973" strokeWidth="1" opacity="0.55" />
-          <text x={W - PAD_R} y={yOf(t.soil_surface) - 3} textAnchor="end" fontSize="7" fill="#707973" fontWeight="700">ผิวดิน</text>
+          <text x={PAD_L + 3} y={yOf(t.soil_surface) - 3} fontSize="7" fill="#707973" fontWeight="700">ผิวดิน</text>
         </g>
       )}
       {typeof t.awd_target === 'number' && (
         <g>
           <line x1={PAD_L} y1={yOf(t.awd_target)} x2={W - PAD_R} y2={yOf(t.awd_target)} stroke="#c0392b" strokeWidth="1" strokeDasharray="4 3" opacity="0.7" />
-          <text x={W - PAD_R} y={yOf(t.awd_target) - 3} textAnchor="end" fontSize="7" fill="#c0392b" fontWeight="700">เกณฑ์ AWD</text>
+          <text x={PAD_L + 3} y={yOf(t.awd_target) - 3} fontSize="7" fill="#c0392b" fontWeight="700">เกณฑ์ AWD</text>
         </g>
       )}
 
