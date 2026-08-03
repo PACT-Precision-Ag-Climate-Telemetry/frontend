@@ -38,7 +38,10 @@ const backfillPattern =
 const backfillDays = args.days == null ? null : Number(args.days)
 const startCm = Number(args.startCm ?? -1)
 const ratePerDay = Number(args.ratePerDay ?? 2)
-const reset = args.reset != null && args.reset !== 'false'
+// `--reset` carries no `=value`, so the parser above stores it as `{ reset: undefined }`. Test
+// for the KEY, not the value: `args.reset != null` is false for a flag that was actually passed,
+// which silently turned the whole option into a no-op.
+const reset = 'reset' in args && args.reset !== 'false'
 // Live mode walks seedDate a day further into the past on every tick, so a device that has been
 // simulated for a while ends up with a season thousands of days long. The credit figure scales
 // with that, so it inflates past anything a real rice season could produce. --seasonDays pins it
