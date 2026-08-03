@@ -60,6 +60,12 @@ export function projectWaterLevel({ phaseDays, forecastRainMm, thresholds, k }) 
   // projection by hand from the dashboard gets the same answer we did.
   const b = round2(fit.slope)
   const current = levels[levels.length - 1]
+  // `phase` here means the direction the level is moving (the sign of the slope), not whether
+  // there is standing water above the soil surface. A field recovering from -12 -> -10 -> -8 is
+  // still below the surface but slopes upward, so this reports "flooding" while the paddy is
+  // still 8 cm below ground — that is intended, the forecast is about direction of travel.
+  // currentPhaseDays (below) uses a different criterion — which side of soilSurface the run
+  // sits on — to choose the regression window; the two are deliberately not the same test.
   const phase = b < 0 ? 'drying' : 'flooding'
 
   // Deliberately independent of the weather service — this is the figure that must survive
