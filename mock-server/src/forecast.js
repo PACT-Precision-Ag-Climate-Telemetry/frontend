@@ -1,5 +1,3 @@
-import { getDailyWeather } from './weatherClient.js'
-
 const HORIZON_DAYS = 3
 const MIN_PHASE_DAYS = 3
 const MIN_R_SQUARED = 0.7
