@@ -41,9 +41,12 @@ export function mergeAndAnalyzeClimate(chartDays, dailyWeather) {
 
   // Trend is computed over the full chartDays window (every day with a water-level reading),
   // NOT validDays (days that also happen to have matching weather data) — water level comes
-  // from the farmer's own sensor and is always present. Open-Meteo's past_days=7 never
-  // includes "today", so gating the trend on validDays systematically dropped today's
-  // reading and always described "yesterday" while the chart/AWD card show today.
+  // from the farmer's own sensor and is always present. The weather passed in here has already
+  // been restricted to past-only days by computeClimateAnalysis (see pastOnlyWeather below) —
+  // Open-Meteo's forecast_days now counts today itself as a forecast day, so without that
+  // upstream filtering today's precipitation_sum would be a same-day forecast masquerading as
+  // an observation. Gating the trend on validDays would still systematically drop today's
+  // water-level reading and always describe "yesterday" while the chart/AWD card show today.
   const first = chartDays[0]
   const last = chartDays[chartDays.length - 1]
   const delta = last.waterLevelCm - first.waterLevelCm
@@ -115,10 +118,32 @@ export function mergeAndAnalyzeClimate(chartDays, dailyWeather) {
   }
 }
 
+// Restricts a weather response to entries strictly before today (UTC, matching how
+// weatherClient.js requests `timezone=UTC`). Open-Meteo's `forecast_days` counts today itself as
+// a forecast day, so the raw response now includes a same-day forecast for "today" — a whole-day
+// precipitation_sum that bakes in hours that have not happened yet. mergeAndAnalyzeClimate must
+// stay time-independent to keep it testable against fixed fixtures, so the past-only filtering
+// happens here, in the async wrapper, before the pure function ever sees the data.
+export function pastOnlyWeather(dailyWeather) {
+  if (!dailyWeather) return dailyWeather
+  const today = new Date().toISOString().slice(0, 10)
+  const time = []
+  const precipitationSum = []
+  const temperatureMean = []
+  dailyWeather.time.forEach((isoDate, i) => {
+    if (isoDate < today) {
+      time.push(isoDate)
+      precipitationSum.push(dailyWeather.precipitationSum[i])
+      temperatureMean.push(dailyWeather.temperatureMean[i])
+    }
+  })
+  return { time, precipitationSum, temperatureMean }
+}
+
 export async function computeClimateAnalysis({ device, chartDays }) {
   if (!device || device.latitude == null || device.longitude == null) {
     return { dataAvailable: false }
   }
   const dailyWeather = await getDailyWeather({ latitude: device.latitude, longitude: device.longitude })
-  return mergeAndAnalyzeClimate(chartDays, dailyWeather)
+  return mergeAndAnalyzeClimate(chartDays, pastOnlyWeather(dailyWeather))
 }
