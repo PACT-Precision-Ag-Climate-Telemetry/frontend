@@ -19,8 +19,16 @@ export default function ForecastCard({ forecast }) {
     )
   }
 
+  // daysToAwdNoRain is a plain linear extrapolation with no cap, so a nearly-flat drain rate can
+  // yield a figure far beyond the 3-day horizon (e.g. 38.0). The API value is left untouched —
+  // only the render hedges it, since presenting an unhedged precise day count next to a box that
+  // advertises a 3-day horizon overstates how far the linear projection can be trusted.
   const noRain =
-    forecast.daysToAwdNoRain == null ? 'ไม่มีความเสี่ยงขาดน้ำ' : `${forecast.daysToAwdNoRain.toFixed(1)} วัน`
+    forecast.daysToAwdNoRain == null
+      ? 'ไม่มีความเสี่ยงขาดน้ำ'
+      : forecast.daysToAwdNoRain > forecast.horizonDays
+        ? `มากกว่า ${forecast.horizonDays} วัน`
+        : `${forecast.daysToAwdNoRain.toFixed(1)} วัน`
   const withRain =
     forecast.projected.length === 0
       ? 'ไม่มีข้อมูลพยากรณ์ฝน'
