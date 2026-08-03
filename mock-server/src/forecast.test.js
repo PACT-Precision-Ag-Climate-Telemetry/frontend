@@ -1,6 +1,14 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { linearFit, projectWaterLevel, currentPhaseDays } from './forecast.js'
+import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm } from './forecast.js'
+
+// Builds an ISO date string `offset` days from today (UTC), so these fixtures aren't tied to a
+// fixed calendar date — negative offsets are past days, 0 is today, positive offsets are future.
+const isoDaysFromToday = (offset) => {
+  const d = new Date()
+  d.setUTCDate(d.getUTCDate() + offset)
+  return d.toISOString().slice(0, 10)
+}
 
 const THRESHOLDS = { awdTarget: -15, soilSurface: 0, floodMax: 5 }
 
@@ -124,5 +132,36 @@ describe('currentPhaseDays', () => {
 
   test('returns an empty array for no data', () => {
     assert.deepEqual(currentPhaseDays([], 0), [])
+  })
+})
+
+describe('futureRainMm', () => {
+  test('a 7-past + today + 3-future window returns exactly the 3 days after today, not today itself', () => {
+    // offsets -7..-1 are past, 0 is today, 1..3 are future — matches Open-Meteo's
+    // past_days=7&forecast_days=4 response shape.
+    const offsets = [-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3]
+    const time = offsets.map(isoDaysFromToday)
+    const precipitationSum = offsets.map((o) => o) // value equals its own offset, so a wrong slice is obvious
+    const result = futureRainMm({ time, precipitationSum })
+    assert.deepEqual(result, [1, 2, 3])
+  })
+
+  test('a short future window returns fewer entries rather than padding to the horizon', () => {
+    const offsets = [-1, 0, 1]
+    const time = offsets.map(isoDaysFromToday)
+    const precipitationSum = [5, 6, 7]
+    const result = futureRainMm({ time, precipitationSum })
+    assert.deepEqual(result, [7])
+  })
+
+  test('returned values line up positionally with their dates', () => {
+    // Deliberately non-monotonic precipitation values: if the filter kept the wrong slice
+    // (e.g. the last 3 entries regardless of date, or included today), this would return the
+    // wrong numbers even though the length might still happen to match.
+    const offsets = [-2, -1, 0, 1, 2, 3]
+    const time = offsets.map(isoDaysFromToday)
+    const precipitationSum = [11, 22, 33, 44, 5, 66]
+    const result = futureRainMm({ time, precipitationSum })
+    assert.deepEqual(result, [44, 5, 66])
   })
 })

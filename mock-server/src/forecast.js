@@ -115,8 +115,10 @@ export function currentPhaseDays(chartDays, soilSurface) {
   return out
 }
 
-// Open-Meteo returns past_days=7 followed by forecast_days=3 in one flat array. Future days are
-// the ones dated after today; ISO date strings compare correctly with `>`.
+// Open-Meteo returns past_days=7 followed by forecast_days=4 in one flat array (one day more than
+// the 3-day horizon below, because Open-Meteo's forecast_days counts today itself as day 1 — so
+// getting 3 days strictly after today requires asking for 4). Future days are the ones dated
+// after today; ISO date strings compare correctly with `>`.
 export function futureRainMm(weather) {
   const today = new Date().toISOString().slice(0, 10)
   const out = []
