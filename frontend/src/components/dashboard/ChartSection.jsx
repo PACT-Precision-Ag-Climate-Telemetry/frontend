@@ -11,9 +11,10 @@
 // "soil surface" guide line because the bars and the guide lines were computed in two different
 // coordinate systems. A signed axis fixes all three at once.
 //
-// Rain stays as bars in both variants, because rain genuinely is a quantity counted from zero.
-// In `line` it hangs from the top on its own scale — the usual hydrograph arrangement, and it
-// keeps the rain bars from colliding with the level line when the field is dry.
+// Rain is drawn as bars in `bar` and as a second line in `line`, on its own right-hand axis
+// because the units differ. A line does imply continuity that daily rainfall totals do not have
+// — 35 mm on day 2 does not mean it climbed toward 35 through day 1 — so each day gets a visible
+// dot, and a day with no reading breaks the line rather than being interpolated across.
 
 const WATER_NEG = '#ef4444'
 const RAIN = '#93c5fd'
@@ -30,21 +31,24 @@ export default function ChartSection({
         ) : (
           <BarPlot data={data} maxV={maxV} color={color} showThresholdLines={showThresholdLines} thresholds={thresholds} rainData={rainData} forecastData={forecastData} />
         )}
-        <Legend color={color} rainData={rainData} forecastData={forecastData} />
+        <Legend color={color} rainData={rainData} forecastData={forecastData} variant={variant} />
       </div>
     </>
   )
 }
 
-function Legend({ color, rainData, forecastData }) {
+function Legend({ color, rainData, forecastData, variant }) {
   if (!rainData && !(forecastData?.length > 0)) return null
+  const isLine = variant === 'line'
   return (
     <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-surf-var flex-wrap">
-      <div className="w-2.5 h-2.5 rounded-sm" style={{ background: color }} />
+      <div className={isLine ? 'w-3.5 h-0 border-t-2' : 'w-2.5 h-2.5 rounded-sm'}
+        style={isLine ? { borderColor: color } : { background: color }} />
       <span className="text-2xs text-on-surf-var">ระดับน้ำ (ซม.)</span>
       {rainData && (
         <>
-          <div className="w-2.5 h-2.5 rounded-sm ml-2" style={{ background: RAIN }} />
+          <div className={isLine ? 'w-3.5 h-0 border-t-2 ml-2' : 'w-2.5 h-2.5 rounded-sm ml-2'}
+            style={isLine ? { borderColor: RAIN } : { background: RAIN }} />
           <span className="text-2xs text-on-surf-var">ฝน (มม.)</span>
         </>
       )}
@@ -65,12 +69,11 @@ function Legend({ color, rainData, forecastData }) {
 const W = 340
 const H = 132
 const PAD_L = 30
-const PAD_R = 8
+const PAD_R = 26 // room for the rain axis on the right
 const PAD_T = 8
 const PAD_B = 20
 const PLOT_W = W - PAD_L - PAD_R
 const PLOT_H = H - PAD_T - PAD_B
-const RAIN_MAX_H = PLOT_H * 0.3 // rain hangs from the top and never eats more than a third
 
 function LinePlot({ data, color, thresholds, rainData, forecastData }) {
   const measured = data || []
@@ -93,9 +96,26 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
   const yOf = (v) => PAD_T + ((hi - v) / (hi - lo)) * PLOT_H
   const xOf = (i) => (points.length === 1 ? PAD_L + PLOT_W / 2 : PAD_L + (i / (points.length - 1)) * PLOT_W)
 
+  // Rain gets its own axis on the right: different unit, and its zero is a real floor rather
+  // than the signed zero the level axis uses.
   const rainVals = (rainData || []).map((r) => r?.value).filter((v) => v != null)
   const rainMax = rainVals.length ? Math.max(...rainVals, 1) : 1
-  const barW = Math.max(2, Math.min(10, PLOT_W / points.length - 3))
+  const rainYOf = (v) => PAD_T + (1 - v / rainMax) * PLOT_H
+
+  // A day with no rain reading breaks the line instead of being interpolated across, so the
+  // chart never invents rainfall for a day the weather service had nothing for.
+  const rainSegments = []
+  let run = []
+  ;(rainData || []).forEach((r, i) => {
+    if (i >= measured.length) return
+    if (r?.value == null) {
+      if (run.length) rainSegments.push(run)
+      run = []
+    } else {
+      run.push([xOf(i), rainYOf(r.value), r.value, i])
+    }
+  })
+  if (run.length) rainSegments.push(run)
 
   const path = (pts) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
   const measuredPts = measured.map((p, i) => [xOf(i), yOf(p.value)])
@@ -113,16 +133,26 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img"
       aria-label={`กราฟระดับน้ำ ${measured.length} วัน${forecast.length ? ` และพยากรณ์ ${forecast.length} วัน` : ''}`}>
 
-      {/* rain, hanging from the top on its own scale */}
-      {rainData && rainData.map((r, i) => {
-        if (r?.value == null || i >= measured.length) return null
-        const h = (r.value / rainMax) * RAIN_MAX_H
-        return (
-          <rect key={`r${i}`} x={xOf(i) - barW / 2} y={PAD_T} width={barW} height={Math.max(0.5, h)} fill={RAIN} opacity="0.75">
-            <title>{`ฝน ${r.value.toFixed(1)} มม.`}</title>
-          </rect>
-        )
-      })}
+      {/* rain, as its own line on the right-hand axis */}
+      {rainSegments.map((seg, s) => (
+        <g key={`rs${s}`}>
+          {seg.length > 1 && (
+            <polyline points={path(seg.map(([x, y]) => [x, y]))} fill="none" stroke={RAIN} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+          )}
+          {seg.map(([x, y, v, i]) => (
+            <circle key={`rp${i}`} cx={x} cy={y} r="1.75" fill={RAIN}>
+              <title>{`ฝน ${v.toFixed(1)} มม.`}</title>
+            </circle>
+          ))}
+        </g>
+      ))}
+      {rainData && rainVals.length > 0 && (
+        <g>
+          <text x={W - PAD_R + 4} y={rainYOf(rainMax) + 2.5} fontSize="7" fill={RAIN} fontWeight="700">{rainMax.toFixed(0)}</text>
+          <text x={W - PAD_R + 4} y={rainYOf(0) + 2.5} fontSize="7" fill={RAIN} fontWeight="700">0</text>
+          <text x={W - PAD_R + 4} y={PAD_T - 1} fontSize="6" fill={RAIN} opacity="0.8">มม.</text>
+        </g>
+      )}
 
       {/* soil surface and AWD threshold, now in the same coordinate space as the data */}
       {typeof t.soil_surface === 'number' && (
