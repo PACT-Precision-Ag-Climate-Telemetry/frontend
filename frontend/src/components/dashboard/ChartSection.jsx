@@ -6,7 +6,7 @@ export default function ChartSection({ title, data, maxV, color, showThresholdLi
   let marker0Top = null
   let markerAwdTop = null
   if (showThresholdLines && thresholds) {
-    const hasNegative = data.some(d => d.value < 0)
+    const hasNegative = data.some(d => d.value < 0) || forecastData?.some(f => f.value < 0)
     if (hasNegative) {
       marker0Top = maxH / 2
       markerAwdTop = maxH / 2 + (Math.abs(thresholds.awd_target) / absMax) * (maxH / 2)
