@@ -262,12 +262,8 @@ export default function ScreenS6({ showToast }) {
                   </div>
                   {chartTab === 'water' && waterChart.length > 0 && (
                     <ChartSection
+                      variant="line"
                       data={waterChart}
-                      maxV={Math.max(
-                        ...waterChart.map((p) => Math.abs(p.value)),
-                        ...(forecastChart || []).map((p) => Math.abs(p.value)),
-                        1,
-                      )}
                       color="#0ea5e9"
                       showThresholdLines
                       thresholds={thresholds}
