@@ -134,20 +134,29 @@ export function futureRainMm(weather) {
   return out.slice(0, HORIZON_DAYS)
 }
 
+// An array with no usable values (e.g. `[null, null, null]` — Open-Meteo returned future dates
+// with no precipitation figure for any of them) must be treated the same as no weather at all.
+// Without this, `[null, null, null]` passes a plain `.length > 0` guard, projectWaterLevel's
+// simulation then defaults every day's rain to 0, and the result gets presented as "including
+// rain forecast" when no rain forecast was actually available.
+export function usableFutureRain(future) {
+  return future.some((v) => v != null) ? future : null
+}
+
 export async function computeForecast({ device, chartDays, thresholds }) {
   if (!device || device.latitude == null || device.longitude == null) {
     return { dataAvailable: false, reasonText: 'ยังไม่ได้ผูกอุปกรณ์ IoT กับแปลงนี้' }
   }
 
   const weather = await getDailyWeather({ latitude: device.latitude, longitude: device.longitude })
-  // An empty future array is treated the same as no weather at all. Passing `[]` through would
-  // run the simulation with every day's rain defaulted to 0 and present the result as a
-  // rain-inclusive forecast, which would be a lie.
+  // An empty future array — or one full of nulls, see usableFutureRain above — is treated the
+  // same as no weather at all. Passing either through would run the simulation with every day's
+  // rain defaulted to 0 and present the result as a rain-inclusive forecast, which would be a lie.
   const future = weather ? futureRainMm(weather) : []
 
   return projectWaterLevel({
     phaseDays: currentPhaseDays(chartDays, thresholds.soilSurface),
-    forecastRainMm: future.length > 0 ? future : null,
+    forecastRainMm: usableFutureRain(future),
     thresholds,
     k: thresholds.rainEffectivenessK,
   })

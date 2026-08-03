@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm } from './forecast.js'
+import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain } from './forecast.js'
 
 // Builds an ISO date string `offset` days from today (UTC), so these fixtures aren't tied to a
 // fixed calendar date — negative offsets are past days, 0 is today, positive offsets are future.
@@ -163,5 +163,25 @@ describe('futureRainMm', () => {
     const precipitationSum = [11, 22, 33, 44, 5, 66]
     const result = futureRainMm({ time, precipitationSum })
     assert.deepEqual(result, [44, 5, 66])
+  })
+})
+
+describe('usableFutureRain', () => {
+  test('an array of all nulls is treated as no weather', () => {
+    assert.equal(usableFutureRain([null, null, null]), null)
+  })
+
+  test('an empty array is treated as no weather', () => {
+    assert.equal(usableFutureRain([]), null)
+  })
+
+  test('a mix of null and numeric values is passed through unchanged', () => {
+    const future = [null, 5, null]
+    assert.equal(usableFutureRain(future), future)
+  })
+
+  test('all-numeric values are passed through unchanged', () => {
+    const future = [0, 5, 12]
+    assert.equal(usableFutureRain(future), future)
   })
 })
