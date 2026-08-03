@@ -29,11 +29,21 @@ const deviceId = args.device ?? 'device-demo-0002'
 const intervalMs = Number(args.interval ?? 2000)
 const daysPerTick = Number(args.daysPerTick ?? 1)
 
-// Backfill options. `days` selects the mode; the rest shape the run it writes.
+// Backfill options. Either `days` (a straight ramp) or `pattern` (explicit level per day,
+// oldest first) selects the mode; a ramp cannot express a shape with completed AWD cycles in it,
+// which is what the credit figure needs, so `pattern` exists for demo data that has to satisfy
+// the cycle classifier and the forecast at the same time.
+const backfillPattern =
+  args.pattern == null ? null : String(args.pattern).split(',').map((s) => Number(s.trim()))
 const backfillDays = args.days == null ? null : Number(args.days)
 const startCm = Number(args.startCm ?? -1)
 const ratePerDay = Number(args.ratePerDay ?? 2)
 const reset = args.reset != null && args.reset !== 'false'
+// Live mode walks seedDate a day further into the past on every tick, so a device that has been
+// simulated for a while ends up with a season thousands of days long. The credit figure scales
+// with that, so it inflates past anything a real rice season could produce. --seasonDays pins it
+// back to a believable length, which keeps the whole demo setup to one repeatable command.
+const seasonDays = args.seasonDays == null ? null : Number(args.seasonDays)
 
 // One repeating block = 2 dry readings (opens a drainage cycle) + 2 flooded readings (closes
 // it), expressed as target water_level_cm (sensor_offset_cm - waterLevel). See awdCycles.js:
@@ -55,10 +65,37 @@ function telemetryFor(deviceId, levelCm, sensorOffsetCm, createdAt) {
   }
 }
 
-async function backfill(device, sensorOffsetCm) {
+function backfillLevels() {
+  if (backfillPattern) {
+    if (backfillPattern.length < 1 || backfillPattern.some((n) => !Number.isFinite(n))) {
+      console.error(`--pattern must be a comma-separated list of numbers, got "${args.pattern}"`)
+      process.exit(1)
+    }
+    return backfillPattern
+  }
   if (!Number.isFinite(backfillDays) || backfillDays < 1) {
     console.error(`--days must be a positive number, got "${args.days}"`)
     process.exit(1)
+  }
+  return Array.from({ length: backfillDays }, (_, i) => Number((startCm - ratePerDay * i).toFixed(1)))
+}
+
+async function backfill(device, sensorOffsetCm, plot, season) {
+  const levels = backfillLevels()
+
+  if (seasonDays != null) {
+    if (!Number.isFinite(seasonDays) || seasonDays < 1) {
+      console.error(`--seasonDays must be a positive number, got "${args.seasonDays}"`)
+      process.exit(1)
+    }
+    if (!season) {
+      console.warn(`--seasonDays ignored: ${deviceId}'s plot has no season.`)
+    } else {
+      const was = Math.round((Date.now() - season.seedDate.getTime()) / 86400000)
+      const seedDate = new Date(Date.now() - seasonDays * 86400000)
+      await prisma.season.update({ where: { id: season.id }, data: { seedDate } })
+      console.log(`Season "${season.seasonName}": seedDate moved from ${was}d ago to ${seasonDays}d ago.`)
+    }
   }
 
   if (reset) {
@@ -72,8 +109,8 @@ async function backfill(device, sensorOffsetCm) {
   // reason. Without --reset, an existing row later in a given day would otherwise shadow ours.
   const now = new Date()
   const written = []
-  for (let back = backfillDays - 1; back >= 0; back--) {
-    const levelCm = Number((startCm - ratePerDay * (backfillDays - 1 - back)).toFixed(1))
+  for (let back = levels.length - 1; back >= 0; back--) {
+    const levelCm = levels[levels.length - 1 - back]
     let at
     if (back === 0) {
       at = now
@@ -139,8 +176,8 @@ async function main() {
     console.warn(`No season found for ${deviceId}'s plot — telemetry will still be written, but the credit number has nothing to attach to.`)
   }
 
-  if (backfillDays != null) {
-    await backfill(device, sensorOffsetCm)
+  if (backfillDays != null || backfillPattern != null) {
+    await backfill(device, sensorOffsetCm, plot, season)
     await prisma.$disconnect()
     return
   }
