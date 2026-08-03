@@ -21,7 +21,7 @@ export async function getDailyWeather({ latitude, longitude }) {
   const promise = (async () => {
     const url =
       `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
-      `&daily=precipitation_sum,temperature_2m_mean&past_days=7&forecast_days=0&timezone=UTC`
+      `&daily=precipitation_sum,temperature_2m_mean&past_days=7&forecast_days=3&timezone=UTC`
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)

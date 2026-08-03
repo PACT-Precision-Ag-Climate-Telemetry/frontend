@@ -6,6 +6,7 @@ import { computeSeasonProject } from '../seasonCredit.js'
 import { getThresholds } from '../thresholds.js'
 import { computeAdvisory } from '../advisory.js'
 import { computeClimateAnalysis } from '../climate.js'
+import { computeForecast } from '../forecast.js'
 
 const router = Router()
 
@@ -209,6 +210,7 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
     soilMoisturePct: r.soilMoistureLevel ?? null,
   }))
   const climate = await computeClimateAnalysis({ device, chartDays })
+  const forecast = await computeForecast({ device, chartDays, thresholds })
 
   res.json({
     data: {
@@ -234,6 +236,7 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       },
       advisory,
       climate,
+      forecast,
       gas: {
         co2Ppm: latest?.carbonDioxideLevel ?? null,
         ch4Ppm: latest?.methaneLevel ?? null,

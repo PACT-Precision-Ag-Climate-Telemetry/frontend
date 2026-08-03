@@ -1,3 +1,5 @@
+import { getDailyWeather } from './weatherClient.js'
+
 const HORIZON_DAYS = 3
 const MIN_PHASE_DAYS = 3
 const MIN_R_SQUARED = 0.7
@@ -97,4 +99,48 @@ export function projectWaterLevel({ phaseDays, forecastRainMm, thresholds, k }) 
     isSupplementaryOnly: true,
     disclaimer: DISCLAIMER,
   }
+}
+
+// The current phase is the run of days on the same side of the soil surface as the newest
+// reading. Regressing across a reflood mixes a falling run with a rising one and yields a slope
+// near zero while the field is in fact draining fast.
+export function currentPhaseDays(chartDays, soilSurface) {
+  if (chartDays.length === 0) return []
+  const newestIsBelow = chartDays[chartDays.length - 1].waterLevelCm < soilSurface
+  const out = []
+  for (let i = chartDays.length - 1; i >= 0; i--) {
+    if ((chartDays[i].waterLevelCm < soilSurface) !== newestIsBelow) break
+    out.unshift(chartDays[i])
+  }
+  return out
+}
+
+// Open-Meteo returns past_days=7 followed by forecast_days=3 in one flat array. Future days are
+// the ones dated after today; ISO date strings compare correctly with `>`.
+export function futureRainMm(weather) {
+  const today = new Date().toISOString().slice(0, 10)
+  const out = []
+  weather.time.forEach((isoDate, i) => {
+    if (isoDate > today) out.push(weather.precipitationSum[i])
+  })
+  return out.slice(0, HORIZON_DAYS)
+}
+
+export async function computeForecast({ device, chartDays, thresholds }) {
+  if (!device || device.latitude == null || device.longitude == null) {
+    return { dataAvailable: false, reasonText: 'ยังไม่ได้ผูกอุปกรณ์ IoT กับแปลงนี้' }
+  }
+
+  const weather = await getDailyWeather({ latitude: device.latitude, longitude: device.longitude })
+  // An empty future array is treated the same as no weather at all. Passing `[]` through would
+  // run the simulation with every day's rain defaulted to 0 and present the result as a
+  // rain-inclusive forecast, which would be a lie.
+  const future = weather ? futureRainMm(weather) : []
+
+  return projectWaterLevel({
+    phaseDays: currentPhaseDays(chartDays, thresholds.soilSurface),
+    forecastRainMm: future.length > 0 ? future : null,
+    thresholds,
+    k: thresholds.rainEffectivenessK,
+  })
 }

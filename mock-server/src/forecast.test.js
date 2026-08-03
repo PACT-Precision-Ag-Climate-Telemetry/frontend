@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { linearFit, projectWaterLevel } from './forecast.js'
+import { linearFit, projectWaterLevel, currentPhaseDays } from './forecast.js'
 
 const THRESHOLDS = { awdTarget: -15, soilSurface: 0, floodMax: 5 }
 
@@ -104,5 +104,25 @@ describe('projectWaterLevel', () => {
       low.projected[1].levelCm < high.projected[1].levelCm,
       `k=0.5 gave ${low.projected[1].levelCm}, k=0.8 gave ${high.projected[1].levelCm}`,
     )
+  })
+})
+
+describe('currentPhaseDays', () => {
+  const day = (v) => ({ label: 'x', waterLevelCm: v })
+
+  test('keeps only the run below the surface after a reflood', () => {
+    const all = [day(-18), day(-20), day(3), day(1), day(-2), day(-6), day(-9)]
+    const phase = currentPhaseDays(all, 0)
+    assert.deepEqual(phase.map((d) => d.waterLevelCm), [-2, -6, -9])
+  })
+
+  test('keeps only the run above the surface while flooding', () => {
+    const all = [day(-9), day(-4), day(1), day(3)]
+    const phase = currentPhaseDays(all, 0)
+    assert.deepEqual(phase.map((d) => d.waterLevelCm), [1, 3])
+  })
+
+  test('returns an empty array for no data', () => {
+    assert.deepEqual(currentPhaseDays([], 0), [])
   })
 })
