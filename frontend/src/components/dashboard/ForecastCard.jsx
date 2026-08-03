@@ -29,12 +29,34 @@ export default function ForecastCard({ forecast }) {
       : forecast.daysToAwdNoRain > forecast.horizonDays
         ? `มากกว่า ${forecast.horizonDays} วัน`
         : `${forecast.daysToAwdNoRain.toFixed(1)} วัน`
+  const isDrying = forecast.phase === 'drying'
+
+  // The left box's "จะถึงเกณฑ์ AWD" sub-label only makes sense while drying (daysToAwdNoRain is
+  // a real countdown). While flooding, daysToAwdNoRain is always null and the value above already
+  // reads "ไม่มีความเสี่ยงขาดน้ำ" (no shortage risk) — pairing that with "will reach the AWD
+  // threshold" contradicts it, so the sub-label must say why there is no risk instead.
+  const noRainSubLabel = isDrying ? 'จะถึงเกณฑ์ AWD' : 'ระดับน้ำไม่ได้ลดลง'
+
+  // The right box mirrors the same rain-inclusive projection, but which threshold is relevant
+  // flips with phase: while drying it is the AWD floor (daysToAwdWithRain); while flooding it is
+  // the flood ceiling (daysToFloodWithRain) — the design spec calls this "the flood-side figure
+  // is the one that applies." Same null-vs-number rule as the AWD side: null means "not reached
+  // within the horizon," never "0 วัน".
   const withRain =
     forecast.projected.length === 0
       ? 'ไม่มีข้อมูลพยากรณ์ฝน'
-      : forecast.daysToAwdWithRain == null
-        ? `${forecast.horizonDays} วันยังไม่ถึง`
-        : `${forecast.daysToAwdWithRain} วัน`
+      : isDrying
+        ? forecast.daysToAwdWithRain == null
+          ? `${forecast.horizonDays} วันยังไม่ถึง`
+          : `${forecast.daysToAwdWithRain} วัน`
+        : forecast.daysToFloodWithRain == null
+          ? `ไม่ถึงเกณฑ์น้ำท่วมใน ${forecast.horizonDays} วัน`
+          : `น้ำท่วมใน ${forecast.daysToFloodWithRain} วัน`
+
+  // drainRateCmPerDay is negative while drying and positive while flooding (see the phase
+  // comment in forecast.js). Math.abs strips the sign for display since the label already states
+  // the direction — using อัตราลด ("rate of decrease") for a rising level would contradict it.
+  const rateLabel = isDrying ? 'อัตราลด' : 'อัตราเพิ่ม'
 
   return (
     <div className="bg-white rounded-3xl p-5 mb-2.5 md:mb-0" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
@@ -44,12 +66,12 @@ export default function ForecastCard({ forecast }) {
         <div className="flex-1 rounded-2xl p-3" style={{ background: `${soil}14`, borderLeft: `3px solid ${soil}` }}>
           <div className="text-2xs font-bold text-on-surf-var mb-1">ถ้าฝนไม่ตก</div>
           <div className="text-lg font-extrabold leading-tight" style={{ color: soil }}>{noRain}</div>
-          <div className="text-2xs text-on-surf-var mt-0.5">จะถึงเกณฑ์ AWD</div>
+          <div className="text-2xs text-on-surf-var mt-0.5">{noRainSubLabel}</div>
         </div>
         <div className="flex-1 rounded-2xl p-3" style={{ background: `${water}14`, borderLeft: `3px solid ${water}` }}>
           <div className="text-2xs font-bold text-on-surf-var mb-1">รวมพยากรณ์ฝน</div>
           <div className="text-lg font-extrabold leading-tight" style={{ color: water }}>{withRain}</div>
-          <div className="text-2xs text-on-surf-var mt-0.5">อัตราลด {Math.abs(forecast.drainRateCmPerDay).toFixed(2)} ซม./วัน</div>
+          <div className="text-2xs text-on-surf-var mt-0.5">{rateLabel} {Math.abs(forecast.drainRateCmPerDay).toFixed(2)} ซม./วัน</div>
         </div>
       </div>
 
