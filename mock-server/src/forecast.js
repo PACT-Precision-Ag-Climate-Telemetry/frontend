@@ -1,0 +1,102 @@
+import { getDailyWeather } from './weatherClient.js'
+
+const HORIZON_DAYS = 3
+const MIN_PHASE_DAYS = 3
+const MIN_R_SQUARED = 0.7
+const MM_PER_CM = 10
+
+const DISCLAIMER =
+  'ผลพยากรณ์เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่ค่าที่ใช้คำนวณคาร์บอนเครดิต'
+
+const round1 = (n) => Number(n.toFixed(1))
+const round2 = (n) => Number(n.toFixed(2))
+const round3 = (n) => Number(n.toFixed(3))
+
+// Least-squares fit of level against day index. Returns the slope in cm/day and the R² that
+// the caller uses to decide whether extrapolating that slope is defensible at all.
+export function linearFit(levels) {
+  const n = levels.length
+  if (n < 2) return { slope: 0, rSquared: 0 }
+
+  const tMean = (n - 1) / 2
+  const yMean = levels.reduce((sum, y) => sum + y, 0) / n
+
+  let num = 0
+  let den = 0
+  for (let i = 0; i < n; i++) {
+    num += (i - tMean) * (levels[i] - yMean)
+    den += (i - tMean) ** 2
+  }
+  if (den === 0) return { slope: 0, rSquared: 0 }
+  const slope = num / den
+
+  let ssRes = 0
+  let ssTot = 0
+  for (let i = 0; i < n; i++) {
+    const fitted = yMean + slope * (i - tMean)
+    ssRes += (levels[i] - fitted) ** 2
+    ssTot += (levels[i] - yMean) ** 2
+  }
+  // A perfectly flat series has ssTot = 0 and no trend to speak of — report 0 rather than
+  // dividing by zero and returning NaN, which would slip past a `< MIN_R_SQUARED` test.
+  const rSquared = ssTot === 0 ? 0 : 1 - ssRes / ssTot
+
+  return { slope, rSquared }
+}
+
+export function projectWaterLevel({ phaseDays, forecastRainMm, thresholds, k }) {
+  if (phaseDays.length < MIN_PHASE_DAYS) {
+    return { dataAvailable: false, reasonText: 'มีข้อมูลในช่วงปัจจุบันน้อยกว่า 3 วัน' }
+  }
+
+  const levels = phaseDays.map((d) => d.waterLevelCm)
+  const fit = linearFit(levels)
+  if (!(fit.rSquared >= MIN_R_SQUARED)) {
+    return { dataAvailable: false, reasonText: 'ระดับน้ำไม่ได้เปลี่ยนแปลงเป็นแนวโน้มชัดเจนพอ' }
+  }
+
+  // Round the slope once, here, and use that rounded value everywhere below. The figure shown
+  // to the farmer is then exactly the figure the arithmetic used, so anyone checking the
+  // projection by hand from the dashboard gets the same answer we did.
+  const b = round2(fit.slope)
+  const current = levels[levels.length - 1]
+  const phase = b < 0 ? 'drying' : 'flooding'
+
+  // Deliberately independent of the weather service — this is the figure that must survive
+  // Open-Meteo being down (Global Constraint 3).
+  const daysToAwdNoRain =
+    phase === 'drying' ? Math.max(0, round1((current - thresholds.awdTarget) / Math.abs(b))) : null
+
+  const projected = []
+  let daysToAwdWithRain = null
+  let daysToFloodWithRain = null
+
+  if (forecastRainMm && forecastRainMm.length > 0) {
+    let level = current
+    for (let day = 1; day <= HORIZON_DAYS; day++) {
+      const rainMm = forecastRainMm[day - 1] ?? 0
+      const rainCm = round2((rainMm * k) / MM_PER_CM)
+      // `+ b`, not `- Math.abs(b)`: b is negative while drying and positive while flooding,
+      // so this one line covers both directions (Global Constraint 8).
+      level = round2(level + rainCm + b)
+      projected.push({ day, rainCm, levelCm: level })
+      if (daysToAwdWithRain === null && level <= thresholds.awdTarget) daysToAwdWithRain = day
+      if (daysToFloodWithRain === null && level > thresholds.floodMax) daysToFloodWithRain = day
+    }
+  }
+
+  return {
+    dataAvailable: true,
+    horizonDays: HORIZON_DAYS,
+    phase,
+    drainRateCmPerDay: b,
+    rSquared: round3(fit.rSquared),
+    rainEffectivenessK: k,
+    daysToAwdNoRain,
+    daysToAwdWithRain,
+    daysToFloodWithRain,
+    projected,
+    isSupplementaryOnly: true,
+    disclaimer: DISCLAIMER,
+  }
+}
