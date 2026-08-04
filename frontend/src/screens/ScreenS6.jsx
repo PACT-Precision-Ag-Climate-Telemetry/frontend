@@ -264,7 +264,7 @@ export default function ScreenS6({ showToast }) {
                     <ChartSection
                       variant="line"
                       data={waterChart}
-                      color="#0f5238"
+                      color="#0ea5e9"
                       showThresholdLines
                       thresholds={thresholds}
                       rainData={d.climate?.dataAvailable ? (d.climate.chart7d || []).map((p) => ({ label: p.label, value: p.rainMm })) : null}

@@ -25,7 +25,7 @@ const RULE = '#dce3ec' // surf-var — gridlines
 const AXIS = '#c8d5cc' // outline-var
 const SURFACE_LINE = '#707973' // outline — the soil surface datum
 const ALERT = '#c0392b' // error — the AWD threshold
-const RAIN = '#4a5568' // on-surf-var; rain is the secondary series and reads as such
+const RAIN = '#93c5fd' // the original light blue — a hue AND value step away from the level line
 const WATER_NEG = '#ef4444' // bar variant only, unchanged
 
 export default function ChartSection({
@@ -177,19 +177,19 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
 
       {/* rain, as its own line on the right-hand axis */}
       {rainSegments.map((seg, s) => (
-        <g key={`rs${s}`} opacity="0.6">
+        <g key={`rs${s}`} opacity="0.95">
           {seg.length > 1 && (
-            <polyline points={path(seg.map(([x, y]) => [x, y]))} fill="none" stroke={RAIN} strokeWidth="1.1" strokeLinejoin="round" strokeLinecap="round" />
+            <polyline points={path(seg.map(([x, y]) => [x, y]))} fill="none" stroke={RAIN} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
           )}
           {seg.map(([x, y, v, i]) => (
-            <circle key={`rp${i}`} cx={x} cy={y} r="1.3" fill={RAIN}>
+            <circle key={`rp${i}`} cx={x} cy={y} r="1.7" fill={RAIN}>
               <title>{`ฝน ${v.toFixed(1)} มม.`}</title>
             </circle>
           ))}
         </g>
       ))}
       {rainData && rainVals.length > 0 && (
-        <g fill={MUTED} opacity="0.75">
+        <g fill={RAIN} opacity="1">
           <text x={W - PAD_R + 4} y={rainYOf(rainMax) + 2.5} fontSize="6">{rainMax.toFixed(0)}</text>
           <text x={W - PAD_R + 4} y={rainYOf(0) + 2.5} fontSize="6">0</text>
           <text x={W - PAD_R + 4} y={PAD_T - 4} fontSize="5.5" opacity="0.85">มม.</text>
@@ -232,18 +232,18 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
       {/* the level itself — one uniform marker; the shaded zone below the threshold already says
           which readings are past it, so recolouring every point restates it */}
       {measuredPts.length > 1 && (
-        <polyline points={path(measuredPts)} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+        <polyline points={path(measuredPts)} fill="none" stroke={color} strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round" />
       )}
       {forecastPts.length > 1 && (
-        <polyline points={path(forecastPts)} fill="none" stroke={color} strokeWidth="1.5" strokeDasharray="4 2.5" strokeLinejoin="round" opacity="0.8" />
+        <polyline points={path(forecastPts)} fill="none" stroke={color} strokeWidth="1.9" strokeDasharray="4 2.5" strokeLinejoin="round" opacity="0.8" />
       )}
       {measuredPts.map(([x, y], i) => (
-        <circle key={`m${i}`} cx={x} cy={y} r="1.6" fill={color}>
+        <circle key={`m${i}`} cx={x} cy={y} r="2" fill={color}>
           <title>{`${measured[i].label}  ${measured[i].value.toFixed(1)} ซม.`}</title>
         </circle>
       ))}
       {forecast.map((p, i) => (
-        <circle key={`f${i}`} cx={xOf(measured.length + i)} cy={yOf(p.value)} r="1.6" fill="#ffffff" stroke={color} strokeWidth="1">
+        <circle key={`f${i}`} cx={xOf(measured.length + i)} cy={yOf(p.value)} r="2" fill="#ffffff" stroke={color} strokeWidth="1.2">
           <title>{`${p.label}  ${p.value.toFixed(1)} ซม. (พยากรณ์)`}</title>
         </circle>
       ))}
