@@ -16,6 +16,7 @@ import AwdCycleHistory from '../components/dashboard/AwdCycleHistory.jsx'
 import AlertsList from '../components/dashboard/AlertsList.jsx'
 import ClimateInsightCard from '../components/dashboard/ClimateInsightCard.jsx'
 import ForecastCard from '../components/dashboard/ForecastCard.jsx'
+import PumpLogButton from '../components/dashboard/PumpLogButton.jsx'
 
 const NAV_ITEMS = (navigate) => [
   { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
@@ -196,6 +197,9 @@ export default function ScreenS6({ showToast }) {
             <div className="flex flex-col gap-2.5 h-full">
               <AdvisoryCard advisory={d.advisory} />
               <ForecastCard forecast={d.forecast} />
+              {/* Directly under the forecast it corrects — logging a pump only matters because
+                  the projection above assumes nobody moved the water. */}
+              <PumpLogButton plotId={plotId} loggedToday={d.pump?.loggedToday} onLogged={handleManualRefresh} />
             </div>
           </div>
 

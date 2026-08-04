@@ -30,6 +30,8 @@ export const getCreditEstimate = (plotId) => request('GET', `/user/plots/${plotI
 export const confirmPlot = (plotId, data) => request('POST', `/user/plots/${plotId}/confirm`, data)
 export const getDashboard = (plotId) => request('GET', `/user/plots/${plotId}/dashboard`)
 export const getAwdCycles = (plotId) => request('GET', `/user/plots/${plotId}/awd-cycles`)
+// No body: the forecast only needs WHEN the field stopped drying on its own.
+export const logPumpEvent = (plotId) => request('POST', `/user/plots/${plotId}/pump-events`)
 
 // Seasons & milestones
 export const getMilestones = (seasonId) => request('GET', `/user/seasons/${seasonId}/milestones`)
