@@ -122,6 +122,25 @@ export function currentPhaseDays(chartDays, soilSurface) {
   return out
 }
 
+// Drops every chart day before the farmer's most recent declared pump. The fitted slope is meant
+// to describe percolation and evapotranspiration; a pump is a third input we have no sensor for,
+// so any run spanning one measures the pump instead. Pumping OUT is the case that needs this
+// most: it moves the level in the SAME direction as natural drying, so unlike a refill it cannot
+// be caught by the soil-surface split or by R² — steady daily pumping fits a straight line
+// perfectly (R² = 1.0) at a rate no soil could produce.
+//
+// The pump day's own reading is kept: chartDays carries the LAST reading of each day (see
+// plots.js), so on the day of the pump that reading already reflects the post-pump level and is
+// the correct first point of the new run.
+//
+// Days carry `date` (YYYY-MM-DD); ISO date strings compare correctly with >=. A day with no date
+// is kept rather than silently dropped — losing readings is worse than a slightly stale window.
+export function afterLastPump(chartDays, lastPumpAt) {
+  if (!lastPumpAt) return chartDays
+  const pumpDate = new Date(lastPumpAt).toISOString().slice(0, 10)
+  return chartDays.filter((d) => d.date == null || d.date >= pumpDate)
+}
+
 // Open-Meteo returns past_days=7 followed by forecast_days=4 in one flat array (one day more than
 // the 3-day horizon below, because Open-Meteo's forecast_days counts today itself as day 1 — so
 // getting 3 days strictly after today requires asking for 4). Future days are the ones dated
@@ -144,7 +163,7 @@ export function usableFutureRain(future) {
   return future.some((v) => v != null) ? future : null
 }
 
-export async function computeForecast({ device, chartDays, thresholds, latestTelemetryAt }) {
+export async function computeForecast({ device, chartDays, thresholds, latestTelemetryAt, lastPumpAt }) {
   if (!device || device.latitude == null || device.longitude == null) {
     return { dataAvailable: false, reasonText: 'ยังไม่ได้ผูกอุปกรณ์ IoT กับแปลงนี้' }
   }
@@ -169,8 +188,10 @@ export async function computeForecast({ device, chartDays, thresholds, latestTel
   // rain defaulted to 0 and present the result as a rain-inclusive forecast, which would be a lie.
   const future = weather ? futureRainMm(weather) : []
 
+  // Pump cut first, then the soil-surface split: the surface split walks back from the newest
+  // reading, so trimming the pre-pump days beforehand is what stops it walking across the pump.
   return projectWaterLevel({
-    phaseDays: currentPhaseDays(chartDays, thresholds.soilSurface),
+    phaseDays: currentPhaseDays(afterLastPump(chartDays, lastPumpAt), thresholds.soilSurface),
     forecastRainMm: usableFutureRain(future),
     thresholds,
     k: thresholds.rainEffectivenessK,

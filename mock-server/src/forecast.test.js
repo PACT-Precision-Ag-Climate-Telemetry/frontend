@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain, computeForecast } from './forecast.js'
+import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain, computeForecast, afterLastPump } from './forecast.js'
 import { STALE_HOURS } from './advisory.js'
 
 // Builds an ISO date string `offset` days from today (UTC), so these fixtures aren't tied to a
@@ -220,5 +220,76 @@ describe('computeForecast — staleness gate', () => {
       device: null, chartDays: CHART, thresholds: TH, latestTelemetryAt: hoursAgo(99),
     })
     assert.equal(r.reasonText, 'ยังไม่ได้ผูกอุปกรณ์ IoT กับแปลงนี้')
+  })
+})
+
+describe('afterLastPump', () => {
+  // Mirrors the real case E: a light refill five days back. The pre-pump reading drags the fitted
+  // slope toward zero, so the card understates how fast the field is drying and tells the farmer
+  // they have longer than they do — the direction that lets a field overshoot the AWD threshold.
+  const CASE_E = [
+    { date: '2026-08-01', waterLevelCm: -11 },
+    { date: '2026-08-02', waterLevelCm: -9 }, // pumped this day
+    { date: '2026-08-03', waterLevelCm: -10 },
+    { date: '2026-08-04', waterLevelCm: -11 },
+    { date: '2026-08-05', waterLevelCm: -12 },
+    { date: '2026-08-06', waterLevelCm: -13 },
+    { date: '2026-08-07', waterLevelCm: -14 },
+  ]
+
+  test('without the pump event the slope is diluted and the forecast is wrong', () => {
+    const fit = linearFit(CASE_E.map((d) => d.waterLevelCm))
+    assert.equal(Number(fit.slope.toFixed(2)), -0.68) // true rate after the pump is -1.00
+    assert.ok(fit.rSquared > 0.7, 'R² clears the gate, so nothing else catches this')
+  })
+
+  test('trimming at the pump recovers the true drainage rate', () => {
+    const kept = afterLastPump(CASE_E, new Date('2026-08-02T09:00:00Z'))
+    const fit = linearFit(kept.map((d) => d.waterLevelCm))
+    assert.equal(kept.length, 6)
+    assert.equal(Number(fit.slope.toFixed(2)), -1.0)
+    assert.equal(fit.rSquared, 1)
+  })
+
+  test('keeps the pump day itself, whose reading is already post-pump', () => {
+    const kept = afterLastPump(CASE_E, new Date('2026-08-02T09:00:00Z'))
+    assert.equal(kept[0].date, '2026-08-02')
+  })
+
+  test('a pump today leaves too little to fit, so the card declines instead of guessing', () => {
+    const kept = afterLastPump(CASE_E, new Date('2026-08-07T06:00:00Z'))
+    const r = projectWaterLevel({
+      phaseDays: kept, forecastRainMm: null,
+      thresholds: { awdTarget: -15, soilSurface: 0, floodMax: 5 }, k: 0.8,
+    })
+    assert.equal(r.dataAvailable, false)
+    assert.equal(r.reasonText, 'มีข้อมูลในช่วงปัจจุบันน้อยกว่า 3 วัน')
+  })
+
+  // Case I: pumping OUT daily. Neither existing guard sees it — the level falls, same direction as
+  // natural drying, and a steady pump traces a perfect line, so R² is 1.0 at a rate (-4 cm/day)
+  // no soil produces. Only the declared event separates the pump from the field.
+  test('steady pumping out fits perfectly and is caught by nothing but the event', () => {
+    const caseI = [
+      { date: '2026-08-04', waterLevelCm: -2 },
+      { date: '2026-08-05', waterLevelCm: -6 },
+      { date: '2026-08-06', waterLevelCm: -10 },
+      { date: '2026-08-07', waterLevelCm: -14 },
+    ]
+    const unguarded = linearFit(caseI.map((d) => d.waterLevelCm))
+    assert.equal(unguarded.slope, -4)
+    assert.equal(unguarded.rSquared, 1)
+
+    const kept = afterLastPump(caseI, new Date('2026-08-07T06:00:00Z'))
+    assert.equal(kept.length, 1)
+  })
+
+  test('no pump recorded leaves the window untouched', () => {
+    assert.equal(afterLastPump(CASE_E, null).length, 7)
+  })
+
+  test('days without a date are kept rather than silently dropped', () => {
+    const mixed = [{ waterLevelCm: -5 }, { date: '2026-08-07', waterLevelCm: -6 }]
+    assert.equal(afterLastPump(mixed, new Date('2026-08-07T00:00:00Z')).length, 2)
   })
 })

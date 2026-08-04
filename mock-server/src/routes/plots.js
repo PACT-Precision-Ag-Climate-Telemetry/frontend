@@ -206,11 +206,24 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
 
   const chartDays = [...chartRows].reverse().map((r) => ({
     label: r.createdAt.toISOString().slice(5, 10),
+    // Full ISO date as well as the MM-DD label: afterLastPump compares against a pump timestamp,
+    // and MM-DD alone would mis-order across a year boundary.
+    date: r.createdAt.toISOString().slice(0, 10),
     waterLevelCm: waterLevelCmFor(r),
     soilMoisturePct: r.soilMoistureLevel ?? null,
   }))
+
+  const lastPump = await prisma.pumpEvent.findFirst({
+    where: { plotId: plot.id },
+    orderBy: { occurredAt: 'desc' },
+  })
+
   const climate = await computeClimateAnalysis({ device, chartDays })
-  const forecast = await computeForecast({ device, chartDays, thresholds, latestTelemetryAt: latest?.createdAt })
+  const forecast = await computeForecast({
+    device, chartDays, thresholds,
+    latestTelemetryAt: latest?.createdAt,
+    lastPumpAt: lastPump?.occurredAt,
+  })
 
   res.json({
     data: {
@@ -237,6 +250,11 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       advisory,
       climate,
       forecast,
+      pump: {
+        lastPumpAt: lastPump?.occurredAt ?? null,
+        // Compared on the device's own calendar day, matching how chartDays buckets readings.
+        loggedToday: lastPump ? lastPump.occurredAt.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) : false,
+      },
       gas: {
         co2Ppm: latest?.carbonDioxideLevel ?? null,
         ch4Ppm: latest?.methaneLevel ?? null,
@@ -250,6 +268,17 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       lastUpdated: latest?.createdAt ?? new Date().toISOString(),
     },
   })
+})
+
+// The farmer declares an irrigation event. Deliberately takes no water-level or volume argument:
+// all the forecast needs is WHEN the field stopped drying on its own, and asking a farmer standing
+// in a paddy for a number they would have to estimate buys nothing and invites a wrong one.
+router.post('/:plotId/pump-events', requireSession, async (req, res) => {
+  const plot = await prisma.plot.findUnique({ where: { id: req.params.plotId } })
+  if (!plot) return res.status(404).json({ message: 'ไม่พบข้อมูลแปลงนา' })
+
+  const event = await prisma.pumpEvent.create({ data: { plotId: plot.id } })
+  res.status(201).json({ data: { id: event.id, occurredAt: event.occurredAt } })
 })
 
 router.get('/:plotId/awd-cycles', requireSession, async (req, res) => {
