@@ -210,7 +210,7 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
     soilMoisturePct: r.soilMoistureLevel ?? null,
   }))
   const climate = await computeClimateAnalysis({ device, chartDays })
-  const forecast = await computeForecast({ device, chartDays, thresholds })
+  const forecast = await computeForecast({ device, chartDays, thresholds, latestTelemetryAt: latest?.createdAt })
 
   res.json({
     data: {

@@ -1,4 +1,5 @@
 import { getDailyWeather } from './weatherClient.js'
+import { STALE_HOURS } from './advisory.js'
 
 const HORIZON_DAYS = 3
 const MIN_PHASE_DAYS = 3
@@ -143,9 +144,23 @@ export function usableFutureRain(future) {
   return future.some((v) => v != null) ? future : null
 }
 
-export async function computeForecast({ device, chartDays, thresholds }) {
+export async function computeForecast({ device, chartDays, thresholds, latestTelemetryAt }) {
   if (!device || device.latitude == null || device.longitude == null) {
     return { dataAvailable: false, reasonText: 'ยังไม่ได้ผูกอุปกรณ์ IoT กับแปลงนี้' }
+  }
+
+  // The advisory refuses to recommend anything once telemetry is more than STALE_HOURS old. A
+  // projection built on the same readings cannot be more trustworthy than a statement about them,
+  // so it stops at the same line — otherwise one card says the data is too old to act on while
+  // the card beneath it confidently projects three days ahead from those very readings.
+  // Deliberately identical wording, so both cards name one condition rather than two problems.
+  // Checked only when a timestamp is supplied: with no telemetry at all there are no phase days
+  // either, and the MIN_PHASE_DAYS gate below already covers that case.
+  if (latestTelemetryAt) {
+    const hoursSince = (Date.now() - new Date(latestTelemetryAt).getTime()) / 3600_000
+    if (hoursSince > STALE_HOURS) {
+      return { dataAvailable: false, reasonText: `ไม่มีข้อมูลจากอุปกรณ์มานานกว่า ${STALE_HOURS} ชั่วโมง` }
+    }
   }
 
   const weather = await getDailyWeather({ latitude: device.latitude, longitude: device.longitude })

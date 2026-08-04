@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain } from './forecast.js'
+import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain, computeForecast } from './forecast.js'
+import { STALE_HOURS } from './advisory.js'
 
 // Builds an ISO date string `offset` days from today (UTC), so these fixtures aren't tied to a
 // fixed calendar date — negative offsets are past days, 0 is today, positive offsets are future.
@@ -183,5 +184,41 @@ describe('usableFutureRain', () => {
   test('all-numeric values are passed through unchanged', () => {
     const future = [0, 5, 12]
     assert.equal(usableFutureRain(future), future)
+  })
+})
+
+describe('computeForecast — staleness gate', () => {
+  const DEVICE = { latitude: 13.7, longitude: 100.5 }
+  const CHART = [
+    { label: '08-01', waterLevelCm: -5 },
+    { label: '08-02', waterLevelCm: -7 },
+    { label: '08-03', waterLevelCm: -9 },
+  ]
+  const TH = { awdTarget: -15, soilSurface: 0, floodMax: 5, rainEffectivenessK: 0.8 }
+  const hoursAgo = (h) => new Date(Date.now() - h * 3600_000)
+
+  // These reach the gate and return before any network call, so no weather stub is needed.
+  test('refuses when telemetry is older than the advisory trusts', async () => {
+    const r = await computeForecast({
+      device: DEVICE, chartDays: CHART, thresholds: TH, latestTelemetryAt: hoursAgo(7),
+    })
+    assert.equal(r.dataAvailable, false)
+    assert.equal(r.reasonText, 'ไม่มีข้อมูลจากอุปกรณ์มานานกว่า 6 ชั่วโมง')
+  })
+
+  test('uses the same window and wording as the advisory', async () => {
+    const r = await computeForecast({
+      device: DEVICE, chartDays: CHART, thresholds: TH, latestTelemetryAt: hoursAgo(STALE_HOURS + 1),
+    })
+    // Not a restatement of the implementation: this asserts the two modules agree. If either
+    // changes its window or its message independently, one card will contradict the other.
+    assert.equal(r.reasonText, `ไม่มีข้อมูลจากอุปกรณ์มานานกว่า ${STALE_HOURS} ชั่วโมง`)
+  })
+
+  test('no device still outranks staleness', async () => {
+    const r = await computeForecast({
+      device: null, chartDays: CHART, thresholds: TH, latestTelemetryAt: hoursAgo(99),
+    })
+    assert.equal(r.reasonText, 'ยังไม่ได้ผูกอุปกรณ์ IoT กับแปลงนี้')
   })
 })
