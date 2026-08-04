@@ -29,14 +29,14 @@ const RAIN = '#93c5fd' // the original light blue — a hue AND value step away 
 const WATER_NEG = '#ef4444' // bar variant only, unchanged
 
 export default function ChartSection({
-  title, data, maxV, color, showThresholdLines, thresholds, rainData, forecastData, variant = 'bar',
+  title, data, maxV, color, showThresholdLines, thresholds, rainData, forecastData, variant = 'bar', unit = 'ซม.',
 }) {
   return (
     <>
       {title && <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1">{title}</div>}
       <div className="bg-white rounded-[20px] p-4 pb-2.5 mb-2.5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
         {variant === 'line' ? (
-          <LinePlot data={data} color={color} thresholds={thresholds} rainData={rainData} forecastData={forecastData} />
+          <LinePlot data={data} color={color} thresholds={thresholds} rainData={rainData} forecastData={forecastData} unit={unit} />
         ) : (
           <BarPlot data={data} maxV={maxV} color={color} showThresholdLines={showThresholdLines} thresholds={thresholds} rainData={rainData} forecastData={forecastData} />
         )}
@@ -94,7 +94,7 @@ function niceTicks(lo, hi, target = 5) {
   return out
 }
 
-function LinePlot({ data, color, thresholds, rainData, forecastData }) {
+function LinePlot({ data, color, thresholds, rainData, forecastData, unit }) {
   const measured = data || []
   const forecast = forecastData || []
   const points = [...measured, ...forecast]
@@ -219,7 +219,7 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
           <text x={PAD_L - 4.5} y={yOf(v) + 2} textAnchor="end" fontSize="6" fill={MUTED} opacity="0.75">{v.toFixed(0)}</text>
         </g>
       ))}
-      <text x={PAD_L - 4.5} y={PAD_T - 4} textAnchor="end" fontSize="5.5" fill={MUTED} opacity="0.7">ซม.</text>
+      <text x={PAD_L - 4.5} y={PAD_T - 4} textAnchor="end" fontSize="5.5" fill={MUTED} opacity="0.7">{unit}</text>
 
       {/* measured | forecast divider */}
       {midX != null && (

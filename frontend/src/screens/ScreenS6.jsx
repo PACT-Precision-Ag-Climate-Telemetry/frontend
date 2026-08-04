@@ -272,7 +272,7 @@ export default function ScreenS6({ showToast }) {
                     />
                   )}
                   {chartTab === 'gas' && gasChart.length > 0 && (
-                    <ChartSection data={gasChart} maxV={Math.max(...gasChart.map((p) => p.value), 1)} color="#2d6a4f" />
+                    <ChartSection variant="line" unit="ppm" data={gasChart} color="#2d6a4f" />
                   )}
                 </>
               )}
