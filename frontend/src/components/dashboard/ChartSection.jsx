@@ -16,8 +16,17 @@
 // — 35 mm on day 2 does not mean it climbed toward 35 through day 1 — so each day gets a visible
 // dot, and a day with no reading breaks the line rather than being interpolated across.
 
-const WATER_NEG = '#ef4444'
-const RAIN = '#93c5fd'
+// Every colour below is a token from tailwind.config.js. The line chart previously drew in
+// #0ea5e9, a stock Tailwind sky that belongs to no part of this design system — which is most of
+// why it read as out of place next to the rest of the dashboard.
+const INK = '#151c22' // on-surface
+const MUTED = '#4a5568' // on-surf-var
+const RULE = '#dce3ec' // surf-var — gridlines
+const AXIS = '#c8d5cc' // outline-var
+const SURFACE_LINE = '#707973' // outline — the soil surface datum
+const ALERT = '#c0392b' // error — the AWD threshold
+const RAIN = '#4a5568' // on-surf-var; rain is the secondary series and reads as such
+const WATER_NEG = '#ef4444' // bar variant only, unchanged
 
 export default function ChartSection({
   title, data, maxV, color, showThresholdLines, thresholds, rainData, forecastData, variant = 'bar',
@@ -67,13 +76,23 @@ function Legend({ color, rainData, forecastData, variant }) {
 // ---------------------------------------------------------------------------
 
 const W = 340
-const H = 132
-const PAD_L = 30
-const PAD_R = 26 // room for the rain axis on the right
-const PAD_T = 8
-const PAD_B = 20
+const H = 138
+const PAD_L = 34
+const PAD_R = 30 // room for the rain axis on the right
+const PAD_T = 12
+const PAD_B = 24
 const PLOT_W = W - PAD_L - PAD_R
 const PLOT_H = H - PAD_T - PAD_B
+
+// Round tick values (…, -15, -10, -5, 0, 5, …) rather than whatever the data range happens to be.
+function niceTicks(lo, hi, target = 5) {
+  const raw = (hi - lo) / target
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag
+  const out = []
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(Number(v.toFixed(4)))
+  return out
+}
 
 function LinePlot({ data, color, thresholds, rainData, forecastData }) {
   const measured = data || []
@@ -100,7 +119,15 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
   // than the signed zero the level axis uses.
   const rainVals = (rainData || []).map((r) => r?.value).filter((v) => v != null)
   const rainMax = rainVals.length ? Math.max(...rainVals, 1) : 1
-  const rainYOf = (v) => PAD_T + (1 - v / rainMax) * PLOT_H
+  // Rain is confined to a band across the top rather than the full height. Sharing the full plot
+  // makes the two series cross constantly, and a rain line dipping toward its own zero reads at a
+  // glance as a water level plunging into the AWD zone — the opposite of the truth. The band ends
+  // at the soil surface, so rain stays entirely in the above-ground half, which is also where it
+  // belongs conceptually.
+  const rainFloor = typeof t.soil_surface === 'number'
+    ? Math.max(yOf(t.soil_surface), PAD_T + PLOT_H * 0.25)
+    : PAD_T + PLOT_H * 0.42
+  const rainYOf = (v) => PAD_T + (1 - v / rainMax) * (rainFloor - PAD_T)
 
   // A day with no rain reading breaks the line instead of being interpolated across, so the
   // chart never invents rainfall for a day the weather service had nothing for.
@@ -133,25 +160,39 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img"
       aria-label={`กราฟระดับน้ำ ${measured.length} วัน${forecast.length ? ` และพยากรณ์ ${forecast.length} วัน` : ''}`}>
 
+      {/* the below-threshold zone, marked once and quietly rather than restated on every point */}
+      {typeof t.awd_target === 'number' && yOf(t.awd_target) < PAD_T + PLOT_H && (
+        <rect x={PAD_L} y={yOf(t.awd_target)} width={PLOT_W} height={PAD_T + PLOT_H - yOf(t.awd_target)}
+          fill={ALERT} opacity="0.045" />
+      )}
+
+      {/* gridlines on round values */}
+      {niceTicks(lo, hi).map((v) => (
+        <line key={`g${v}`} x1={PAD_L} y1={yOf(v)} x2={PAD_L + PLOT_W} y2={yOf(v)} stroke={RULE} strokeWidth="0.6" />
+      ))}
+
+      {/* axes */}
+      <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={PAD_T + PLOT_H} stroke={AXIS} strokeWidth="0.8" />
+      <line x1={PAD_L} y1={PAD_T + PLOT_H} x2={PAD_L + PLOT_W} y2={PAD_T + PLOT_H} stroke={AXIS} strokeWidth="0.8" />
+
       {/* rain, as its own line on the right-hand axis */}
       {rainSegments.map((seg, s) => (
-        <g key={`rs${s}`}>
+        <g key={`rs${s}`} opacity="0.6">
           {seg.length > 1 && (
-            <polyline points={path(seg.map(([x, y]) => [x, y]))} fill="none" stroke={RAIN} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+            <polyline points={path(seg.map(([x, y]) => [x, y]))} fill="none" stroke={RAIN} strokeWidth="1.1" strokeLinejoin="round" strokeLinecap="round" />
           )}
           {seg.map(([x, y, v, i]) => (
-            <circle key={`rp${i}`} cx={x} cy={y} r="1.75" fill={RAIN}>
+            <circle key={`rp${i}`} cx={x} cy={y} r="1.3" fill={RAIN}>
               <title>{`ฝน ${v.toFixed(1)} มม.`}</title>
             </circle>
           ))}
         </g>
       ))}
       {rainData && rainVals.length > 0 && (
-        <g>
-          {/* No unit caption here — it would land on top of the max tick, and the legend below
-              already says "ฝน (มม.)". */}
-          <text x={W - PAD_R + 4} y={rainYOf(rainMax) + 2.5} fontSize="7" fill={RAIN} fontWeight="700">{rainMax.toFixed(0)}</text>
-          <text x={W - PAD_R + 4} y={rainYOf(0) + 2.5} fontSize="7" fill={RAIN} fontWeight="700">0</text>
+        <g fill={MUTED} opacity="0.75">
+          <text x={W - PAD_R + 4} y={rainYOf(rainMax) + 2.5} fontSize="6">{rainMax.toFixed(0)}</text>
+          <text x={W - PAD_R + 4} y={rainYOf(0) + 2.5} fontSize="6">0</text>
+          <text x={W - PAD_R + 4} y={PAD_T - 4} fontSize="5.5" opacity="0.85">มม.</text>
         </g>
       )}
 
@@ -160,45 +201,49 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
           and a right-anchored caption lands straight on top of it. */}
       {typeof t.soil_surface === 'number' && (
         <g>
-          <line x1={PAD_L} y1={yOf(t.soil_surface)} x2={W - PAD_R} y2={yOf(t.soil_surface)} stroke="#707973" strokeWidth="1" opacity="0.55" />
-          <text x={PAD_L + 3} y={yOf(t.soil_surface) - 3} fontSize="7" fill="#707973" fontWeight="700">ผิวดิน</text>
+          <line x1={PAD_L} y1={yOf(t.soil_surface)} x2={PAD_L + PLOT_W} y2={yOf(t.soil_surface)} stroke={SURFACE_LINE} strokeWidth="0.9" />
+          <text x={PAD_L + 3} y={yOf(t.soil_surface) + 6} fontSize="6" fill={SURFACE_LINE} letterSpacing="0.3">ผิวดิน</text>
         </g>
       )}
       {typeof t.awd_target === 'number' && (
         <g>
-          <line x1={PAD_L} y1={yOf(t.awd_target)} x2={W - PAD_R} y2={yOf(t.awd_target)} stroke="#c0392b" strokeWidth="1" strokeDasharray="4 3" opacity="0.7" />
-          <text x={PAD_L + 3} y={yOf(t.awd_target) - 3} fontSize="7" fill="#c0392b" fontWeight="700">เกณฑ์ AWD</text>
+          <line x1={PAD_L} y1={yOf(t.awd_target)} x2={PAD_L + PLOT_W} y2={yOf(t.awd_target)} stroke={ALERT} strokeWidth="0.9" strokeDasharray="3 2.5" />
+          <text x={PAD_L + 3} y={yOf(t.awd_target) + 6} fontSize="6" fill={ALERT} letterSpacing="0.3">เกณฑ์ AWD</text>
         </g>
       )}
 
-      {/* y ticks: the two thresholds are the references that matter, plus the range ends */}
-      {[hi, t.soil_surface, t.awd_target, lo]
-        .filter((v, i, arr) => typeof v === 'number' && arr.indexOf(v) === i)
-        .map((v) => (
-          <text key={`y${v}`} x={PAD_L - 4} y={yOf(v) + 2.5} textAnchor="end" fontSize="7" fill="currentColor" opacity="0.5">
-            {v.toFixed(0)}
-          </text>
-        ))}
+      {/* y axis: round ticks with marks, and the unit named once at the top */}
+      {niceTicks(lo, hi).map((v) => (
+        <g key={`yt${v}`}>
+          <line x1={PAD_L - 2.5} y1={yOf(v)} x2={PAD_L} y2={yOf(v)} stroke={AXIS} strokeWidth="0.8" />
+          <text x={PAD_L - 4.5} y={yOf(v) + 2} textAnchor="end" fontSize="6" fill={MUTED} opacity="0.75">{v.toFixed(0)}</text>
+        </g>
+      ))}
+      <text x={PAD_L - 4.5} y={PAD_T - 4} textAnchor="end" fontSize="5.5" fill={MUTED} opacity="0.7">ซม.</text>
 
       {/* measured | forecast divider */}
       {midX != null && (
-        <line x1={midX} y1={PAD_T} x2={midX} y2={PAD_T + PLOT_H} stroke="currentColor" strokeWidth="0.75" strokeDasharray="2 3" opacity="0.35" />
+        <g>
+          <line x1={midX} y1={PAD_T} x2={midX} y2={PAD_T + PLOT_H} stroke={AXIS} strokeWidth="0.7" strokeDasharray="2 2" />
+          <text x={midX + 2.5} y={PAD_T + 5} fontSize="5.5" fill={MUTED} opacity="0.7">พยากรณ์</text>
+        </g>
       )}
 
-      {/* the level itself */}
+      {/* the level itself — one uniform marker; the shaded zone below the threshold already says
+          which readings are past it, so recolouring every point restates it */}
       {measuredPts.length > 1 && (
-        <polyline points={path(measuredPts)} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <polyline points={path(measuredPts)} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
       )}
       {forecastPts.length > 1 && (
-        <polyline points={path(forecastPts)} fill="none" stroke={color} strokeWidth="2" strokeDasharray="5 3" strokeLinejoin="round" opacity="0.85" />
+        <polyline points={path(forecastPts)} fill="none" stroke={color} strokeWidth="1.5" strokeDasharray="4 2.5" strokeLinejoin="round" opacity="0.8" />
       )}
       {measuredPts.map(([x, y], i) => (
-        <circle key={`m${i}`} cx={x} cy={y} r="2" fill={measured[i].value < 0 ? WATER_NEG : color}>
+        <circle key={`m${i}`} cx={x} cy={y} r="1.6" fill={color}>
           <title>{`${measured[i].label}  ${measured[i].value.toFixed(1)} ซม.`}</title>
         </circle>
       ))}
       {forecast.map((p, i) => (
-        <circle key={`f${i}`} cx={xOf(measured.length + i)} cy={yOf(p.value)} r="2" fill="none" stroke={color} strokeWidth="1.25">
+        <circle key={`f${i}`} cx={xOf(measured.length + i)} cy={yOf(p.value)} r="1.6" fill="#ffffff" stroke={color} strokeWidth="1">
           <title>{`${p.label}  ${p.value.toFixed(1)} ซม. (พยากรณ์)`}</title>
         </circle>
       ))}
@@ -206,10 +251,12 @@ function LinePlot({ data, color, thresholds, rainData, forecastData }) {
       {/* x labels, thinned out when the window is long */}
       {points.map((p, i) =>
         i % labelEvery === 0 || i === points.length - 1 ? (
-          <text key={`x${i}`} x={xOf(i)} y={H - 6} textAnchor="middle" fontSize="7" fill="currentColor"
-            opacity={i >= measured.length ? 0.45 : 0.65}>
-            {p.label}
-          </text>
+          <g key={`x${i}`}>
+            <line x1={xOf(i)} y1={PAD_T + PLOT_H} x2={xOf(i)} y2={PAD_T + PLOT_H + 2.5} stroke={AXIS} strokeWidth="0.8" />
+            <text x={xOf(i)} y={H - 8} textAnchor="middle" fontSize="6" fill={MUTED} opacity={i >= measured.length ? 0.55 : 0.8}>
+              {p.label}
+            </text>
+          </g>
         ) : null,
       )}
     </svg>
