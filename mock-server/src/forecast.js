@@ -171,16 +171,25 @@ export function pastRainByDate(weather) {
 // soil's drainable porosity, which we have not measured for these fields. Picking a below-surface
 // ceiling anyway would reject ordinary drying as if it were a pump. Declaring the event stays the
 // only reliable signal for draining until real field data exists to calibrate against.
-export function afterUnexplainedRise(chartDays, rainByDate, k) {
-  let cutIdx = 0
+// Returns the most recent unexplained rise, with the figures behind the call, so the dashboard can
+// tell the farmer WHY it threw data away rather than silently reporting a different number.
+export function findUnexplainedRise(chartDays, rainByDate, k) {
+  let found = null
   for (let i = 1; i < chartDays.length; i++) {
     const rise = chartDays[i].waterLevelCm - chartDays[i - 1].waterLevelCm
     if (rise <= 0) continue
     const rainMm = chartDays[i].date != null ? (rainByDate.get(chartDays[i].date) ?? 0) : 0
     const explainedCm = (rainMm * k) / MM_PER_CM
-    if (rise > explainedCm + RISE_TOLERANCE_CM) cutIdx = i
+    if (rise > explainedCm + RISE_TOLERANCE_CM) {
+      found = { index: i, date: chartDays[i].date ?? null, riseCm: round1(rise), rainMm: round1(rainMm) }
+    }
   }
-  return chartDays.slice(cutIdx)
+  return found
+}
+
+export function afterUnexplainedRise(chartDays, rainByDate, k) {
+  const hit = findUnexplainedRise(chartDays, rainByDate, k)
+  return hit ? chartDays.slice(hit.index) : chartDays
 }
 
 // Open-Meteo returns past_days=7 followed by forecast_days=4 in one flat array (one day more than
@@ -237,12 +246,23 @@ export async function computeForecast({ device, chartDays, thresholds, latestTel
   // what decides whether a rise already seen was rain or a pump. Two constants could drift apart.
   const k = thresholds.rainEffectivenessK
   const declared = afterLastPump(chartDays, lastPumpAt)
-  const trimmed = afterUnexplainedRise(declared, pastRainByDate(weather), k)
+  const rainByDate = pastRainByDate(weather)
+  // Searched on the already-declared-trimmed days, so a pump the farmer did declare cannot also
+  // be reported as an undeclared one: trimming at it removes the earlier reading the rise was
+  // measured from. A rise AFTER their declaration is a second pump and is still reported.
+  const detectedRise = findUnexplainedRise(declared, rainByDate, k)
+  const trimmed = afterUnexplainedRise(declared, rainByDate, k)
 
-  return projectWaterLevel({
+  const result = projectWaterLevel({
     phaseDays: currentPhaseDays(trimmed, thresholds.soilSurface),
     forecastRainMm: usableFutureRain(future),
     thresholds,
     k,
   })
+
+  // Attached whether or not a forecast came out: the farmer most needs to know data was discarded
+  // in the case where discarding it left too little to forecast from at all.
+  return detectedRise
+    ? { ...result, detectedRise: { date: detectedRise.date, riseCm: detectedRise.riseCm, rainMm: detectedRise.rainMm } }
+    : result
 }

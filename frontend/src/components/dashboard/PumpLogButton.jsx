@@ -7,7 +7,12 @@ import { logPumpEvent } from '../../api/client.js'
 // its own, and a figure a farmer has to estimate while standing in a paddy would be worse than
 // no figure. The copy says what the tap DOES ("คำนวณใหม่") so it reads as useful rather than
 // as paperwork the app is demanding.
-export default function PumpLogButton({ plotId, loggedToday, onLogged }) {
+const thaiDate = (iso) => {
+  const [, m, d] = iso.split('-')
+  return `${d}/${m}`
+}
+
+export default function PumpLogButton({ plotId, loggedToday, detectedRise, onLogged }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   // Held separately from the `loggedToday` prop so the button confirms immediately on tap,
@@ -15,13 +20,13 @@ export default function PumpLogButton({ plotId, loggedToday, onLogged }) {
   const [justLogged, setJustLogged] = useState(false)
   const done = loggedToday || justLogged
 
-  const handleClick = async () => {
-    if (saving || done) return
+  const submit = async (occurredAt) => {
+    if (saving) return
     setSaving(true)
     setError(null)
     try {
-      await logPumpEvent(plotId)
-      setJustLogged(true)
+      await logPumpEvent(plotId, occurredAt)
+      if (!occurredAt) setJustLogged(true)
       onLogged?.()
     } catch (e) {
       setError(e.message)
@@ -30,9 +35,33 @@ export default function PumpLogButton({ plotId, loggedToday, onLogged }) {
     }
   }
 
+  const handleClick = () => { if (!done) submit(null) }
+
   return (
     <div className="bg-white rounded-3xl p-5 mb-2.5 md:mb-0" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
       <div className="text-xs font-extrabold text-primary tracking-[0.06em] mb-2.5">บันทึกการสูบน้ำ</div>
+
+      {/* Stated as something that already happened, not as a question. The forecast above has
+          been corrected either way, so this is telling the farmer why the number changed rather
+          than demanding an answer before it can work. Confirming only turns the system's guess
+          into their record — which is what the T-VER water-management log needs. */}
+      {detectedRise?.date && !done && (
+        <div className="rounded-2xl p-3 mb-2.5" style={{ background: '#0ea5e914', borderLeft: '3px solid #0ea5e9' }}>
+          <div className="text-sm text-on-surface leading-relaxed">
+            วันที่ {thaiDate(detectedRise.date)} ระดับน้ำเพิ่มขึ้น {detectedRise.riseCm} ซม.
+            ซึ่งฝน {detectedRise.rainMm} มม. อธิบายไม่ได้ ระบบจึงเริ่มคำนวณอัตราน้ำลดใหม่ตั้งแต่วันนั้น
+          </div>
+          <button
+            type="button"
+            onClick={() => submit(detectedRise.date)}
+            disabled={saving}
+            className="text-2xs font-bold mt-2 underline disabled:opacity-60"
+            style={{ color: '#0ea5e9' }}
+          >
+            ยืนยันว่าสูบน้ำวันนั้น
+          </button>
+        </div>
+      )}
 
       {done ? (
         <div className="flex items-start gap-2.5">

@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain, computeForecast, afterLastPump, afterUnexplainedRise, pastRainByDate } from './forecast.js'
+import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain, computeForecast, afterLastPump, afterUnexplainedRise, pastRainByDate, findUnexplainedRise } from './forecast.js'
 import { STALE_HOURS } from './advisory.js'
 
 // Builds an ISO date string `offset` days from today (UTC), so these fixtures aren't tied to a
@@ -375,5 +375,46 @@ describe('pastRainByDate', () => {
     const map = pastRainByDate({ time: ['2026-08-01', '2026-08-02'], precipitationSum: [12, null] })
     assert.equal(map.get('2026-08-01'), 12)
     assert.equal(map.has('2026-08-02'), false)
+  })
+})
+
+describe('findUnexplainedRise', () => {
+  const rain = (e) => new Map(Object.entries(e))
+  const DAYS = [
+    { date: '2026-08-01', waterLevelCm: -14 },
+    { date: '2026-08-02', waterLevelCm: -6 },
+    { date: '2026-08-03', waterLevelCm: -7 },
+  ]
+
+  test('reports the figures behind the call, so the card can explain itself', () => {
+    const hit = findUnexplainedRise(DAYS, rain({ '2026-08-02': 7.3 }), 0.8)
+    assert.deepEqual(
+      { date: hit.date, riseCm: hit.riseCm, rainMm: hit.rainMm },
+      { date: '2026-08-02', riseCm: 8, rainMm: 7.3 },
+    )
+  })
+
+  test('nothing to report when the rain covers the rise', () => {
+    assert.equal(findUnexplainedRise(DAYS, rain({ '2026-08-02': 200 }), 0.8), null)
+  })
+})
+
+describe('computeForecast reporting a detected rise', () => {
+  const DEVICE = { latitude: 13.7, longitude: 100.5 }
+  const TH = { awdTarget: -15, soilSurface: 0, floodMax: 5, rainEffectivenessK: 0.8 }
+
+  test('a declared pump is not also reported as an undeclared one', async () => {
+    // Trimming at the declaration removes the earlier reading the rise was measured from, so the
+    // farmer is never asked to confirm the very event they just confirmed.
+    const chartDays = [
+      { date: isoDaysFromToday(-2), waterLevelCm: -14 },
+      { date: isoDaysFromToday(-1), waterLevelCm: -6 },
+      { date: isoDaysFromToday(0), waterLevelCm: -7 },
+    ]
+    const r = await computeForecast({
+      device: DEVICE, chartDays, thresholds: TH,
+      lastPumpAt: new Date(`${isoDaysFromToday(-1)}T08:00:00Z`),
+    })
+    assert.equal(r.detectedRise, undefined)
   })
 })

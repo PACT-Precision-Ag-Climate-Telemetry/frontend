@@ -199,7 +199,12 @@ export default function ScreenS6({ showToast }) {
               <ForecastCard forecast={d.forecast} />
               {/* Directly under the forecast it corrects — logging a pump only matters because
                   the projection above assumes nobody moved the water. */}
-              <PumpLogButton plotId={plotId} loggedToday={d.pump?.loggedToday} onLogged={handleManualRefresh} />
+              <PumpLogButton
+                plotId={plotId}
+                loggedToday={d.pump?.loggedToday}
+                detectedRise={d.forecast?.detectedRise}
+                onLogged={handleManualRefresh}
+              />
             </div>
           </div>
 

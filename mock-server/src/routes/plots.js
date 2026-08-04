@@ -277,7 +277,22 @@ router.post('/:plotId/pump-events', requireSession, async (req, res) => {
   const plot = await prisma.plot.findUnique({ where: { id: req.params.plotId } })
   if (!plot) return res.status(404).json({ message: 'ไม่พบข้อมูลแปลงนา' })
 
-  const event = await prisma.pumpEvent.create({ data: { plotId: plot.id } })
+  // `occurredAt` is optional and exists so the farmer can confirm a rise the system already
+  // detected, which happened on an earlier date. Bounded on both sides: a future date would sit
+  // ahead of every reading and silently blank the forecast, and anything older than the chart
+  // window cannot affect the fit, so accepting it would only record an unverifiable claim.
+  let occurredAt
+  if (req.body?.occurredAt != null) {
+    occurredAt = new Date(req.body.occurredAt)
+    const daysAgo = (Date.now() - occurredAt.getTime()) / 86400000
+    if (Number.isNaN(occurredAt.getTime()) || daysAgo < 0 || daysAgo > 30) {
+      return res.status(400).json({ message: 'วันที่สูบน้ำไม่ถูกต้อง ต้องเป็นวันที่ภายใน 30 วันที่ผ่านมา' })
+    }
+  }
+
+  const event = await prisma.pumpEvent.create({
+    data: { plotId: plot.id, ...(occurredAt ? { occurredAt } : {}) },
+  })
   res.status(201).json({ data: { id: event.id, occurredAt: event.occurredAt } })
 })
 
