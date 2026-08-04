@@ -36,7 +36,8 @@ describe('mergeAndAnalyzeClimate', () => {
     assert.equal(result.dataAvailable, true)
     assert.equal(result.insight.trend, 'falling')
     assert.equal(result.insight.impact, 'dry_period_decline')
-    assert.equal(result.insight.trendText, 'ระดับน้ำมีแนวโน้มลดลงต่อเนื่อง 4 วัน (จาก 8.1 ซม. เหลือ 3.2 ซม.)')
+    assert.equal(result.insight.waterFromCm, 8.1)
+    assert.equal(result.insight.waterToCm, 3.2)
     assert.equal(result.insight.totalRainMm7d, 0.3)
   })
 
@@ -116,7 +117,8 @@ describe('mergeAndAnalyzeClimate', () => {
     )
     const result = mergeAndAnalyzeClimate(chartDays, dailyWeather)
     assert.equal(result.insight.trend, 'falling')
-    assert.equal(result.insight.trendText, 'ระดับน้ำมีแนวโน้มลดลงต่อเนื่อง 3 วัน (จาก 8.0 ซม. เหลือ 4.0 ซม.)')
+    assert.equal(result.insight.waterFromCm, 8.0)
+    assert.equal(result.insight.waterToCm, 4.0)
   })
 
   test('soil moisture trend is computed independently of water-level trend and rain data', () => {
@@ -128,7 +130,9 @@ describe('mergeAndAnalyzeClimate', () => {
     const dailyWeather = weather(['2026-07-25', '2026-07-26', '2026-07-27'], [1.0, 2.0, 1.0], [28, 28, 28])
     const result = mergeAndAnalyzeClimate(chartDays, dailyWeather)
     assert.equal(result.insight.trend, 'stable')
-    assert.equal(result.insight.soilTrendText, 'ความชื้นดินมีแนวโน้มลดลง (จาก 30.0% เหลือ 20.0%)')
+    assert.equal(result.insight.soilTrend, 'falling')
+    assert.equal(result.insight.soilFromPct, 30.0)
+    assert.equal(result.insight.soilToPct, 20.0)
   })
 })
 

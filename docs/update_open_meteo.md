@@ -94,9 +94,13 @@ for no benefit.
     ],
     "insight": {
       "trend": "falling",
-      "trendText": "ระดับน้ำมีแนวโน้มลดลงต่อเนื่อง 3 วัน (จาก 8.1 ซม. เหลือ 3.2 ซม.)",
+      "waterFromCm": 8.1,
+      "waterToCm": 3.2,
+      "soilTrend": "falling",
+      "soilFromPct": 62.0,
+      "soilToPct": 41.5,
       "impact": "dry_period_decline",
-      "impactText": "ช่วง 7 วันที่ผ่านมาแทบไม่มีฝนตก (รวม 0.4 มม.) สอดคล้องกับระดับน้ำที่ลดลงต่อเนื่อง",
+      "impactText": "ช่วงแล้ง สอดคล้องกับระดับน้ำที่ลดลง",
       "totalRainMm7d": 0.4,
       "avgTempC7d": 29.1
     },
@@ -124,7 +128,7 @@ for no benefit.
 Uses the same 7-day `chart7d` array, ordered oldest → newest. Same debounce philosophy as the existing
 advisory logic elsewhere in this system: compare defined windows, not a single noisy reading.
 
-### 5a. Trend (`insight.trend` / `insight.trendText`) — TOR 5.1.4-2
+### 5a. Trend (`insight.trend` + endpoint numbers) — TOR 5.1.4-2
 
 ```
 first = chart7d[0].waterLevelCm
@@ -148,13 +152,14 @@ for i from (len-1) down to 1:
   else: break
 ```
 
-`trendText` templates — use verbatim, substitute `{days}`/`{first}`/`{last}` (1 decimal place):
+Return the endpoints as **numbers**, not a sentence: `waterFromCm` = `first`, `waterToCm` =
+`last`, both to 1 decimal place. Ship `trend` alongside them and let the client compose the
+wording.
 
-| `trend` | `trendText` template |
-|---|---|
-| `rising` | `ระดับน้ำมีแนวโน้มเพิ่มขึ้นต่อเนื่อง {days} วัน (จาก {first} ซม. เป็น {last} ซม.)` |
-| `falling` | `ระดับน้ำมีแนวโน้มลดลงต่อเนื่อง {days} วัน (จาก {first} ซม. เหลือ {last} ซม.)` |
-| `stable` | `ระดับน้ำค่อนข้างคงที่ในช่วง 7 วันที่ผ่านมา ({first} ถึง {last} ซม.)` |
+This replaced a `trendText` field that returned a full Thai sentence. The UI has to sit beside a
+chart that already draws the same movement, so a sentence made it restate the chart in words and
+forced a reader to parse a clause to recover two figures. The consecutive-day count above is no
+longer surfaced — it only ever existed to fill the `{days}` slot in that sentence.
 
 ### 5b. Impact (`insight.impact` / `insight.impactText`) — TOR 5.1.4-3
 
@@ -235,8 +240,8 @@ These override anything in §4/§5 above that conflicts:
 - **Soil moisture is now in scope** (TOR 5.1.4-1/5.1.4-2 name it explicitly; the first
   implementation round covered water level only). `chart7d` entries now also carry
   `soilMoisturePct` (from `Telemetry.soilMoistureLevel`, nullable), and `insight` gains a
-  `soilTrendText` field (nullable — `null` when fewer than 2 days have a soil-moisture
-  reading), computed with its own threshold (5 percentage points) using the same
-  rising/falling/stable logic as the water-level trend, independently of it. Soil moisture
+  `soilTrend`/`soilFromPct`/`soilToPct` triple (all three `null` together when fewer than 2
+  days have a soil-moisture reading), computed with its own threshold (5 percentage points)
+  using the same rising/falling/stable logic as the water-level trend, independently of it. Soil moisture
   is **not** part of the impact analysis (TOR 5.1.4-3 only asks about rainfall/temperature's
   effect on water status) and does not get its own chart series — text-only for now.

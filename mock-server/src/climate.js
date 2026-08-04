@@ -65,33 +65,29 @@ export function mergeAndAnalyzeClimate(chartDays, dailyWeather) {
     else break
   }
 
-  const trendText =
-    trend === 'rising'
-      ? `ระดับน้ำมีแนวโน้มเพิ่มขึ้นต่อเนื่อง ${consecutiveDays} วัน (จาก ${first.waterLevelCm.toFixed(1)} ซม. เป็น ${last.waterLevelCm.toFixed(1)} ซม.)`
-      : trend === 'falling'
-        ? `ระดับน้ำมีแนวโน้มลดลงต่อเนื่อง ${consecutiveDays} วัน (จาก ${first.waterLevelCm.toFixed(1)} ซม. เหลือ ${last.waterLevelCm.toFixed(1)} ซม.)`
-        : `ระดับน้ำค่อนข้างคงที่ในช่วง 7 วันที่ผ่านมา (${first.waterLevelCm.toFixed(1)} ถึง ${last.waterLevelCm.toFixed(1)} ซม.)`
+  // Numbers, not prose. The card composes its own compact row from these — a full sentence here
+  // forced the UI to restate in words what the chart beside it already draws, and the reader had
+  // to parse a clause to recover two figures.
+  const waterFromCm = fmt(first.waterLevelCm)
+  const waterToCm = fmt(last.waterLevelCm)
 
   // Soil moisture trend — TOR 5.1.4-1/5.1.4-2 also ask for this, added after the human partner's
   // decision to expand scope. Same "use every day with a reading, not just weather-matched days"
   // principle as the water-level trend fix above. Independent from the water-level trend/impact —
   // no impact-rule coupling is required by the TOR wording for soil moisture.
   const soilDays = chartDays.filter((d) => d.soilMoisturePct != null)
-  let soilTrendText = null
+  let soilTrend = null
+  let soilFromPct = null
+  let soilToPct = null
   if (soilDays.length >= 2) {
     const soilFirst = soilDays[0].soilMoisturePct
     const soilLast = soilDays[soilDays.length - 1].soilMoisturePct
     const soilDelta = soilLast - soilFirst
-    let soilTrend
     if (soilDelta >= SOIL_RISE_THRESHOLD_PCT) soilTrend = 'rising'
     else if (soilDelta <= -SOIL_RISE_THRESHOLD_PCT) soilTrend = 'falling'
     else soilTrend = 'stable'
-    soilTrendText =
-      soilTrend === 'rising'
-        ? `ความชื้นดินมีแนวโน้มเพิ่มขึ้น (จาก ${soilFirst.toFixed(1)}% เป็น ${soilLast.toFixed(1)}%)`
-        : soilTrend === 'falling'
-          ? `ความชื้นดินมีแนวโน้มลดลง (จาก ${soilFirst.toFixed(1)}% เหลือ ${soilLast.toFixed(1)}%)`
-          : `ความชื้นดินค่อนข้างคงที่ในช่วง 7 วันที่ผ่านมา (${soilFirst.toFixed(1)}% ถึง ${soilLast.toFixed(1)}%)`
+    soilFromPct = fmt(soilFirst)
+    soilToPct = fmt(soilLast)
   }
 
   const totalRainMm7d = fmt(validDays.reduce((sum, day) => sum + rainByDate.get(day.label), 0))
@@ -102,16 +98,22 @@ export function mergeAndAnalyzeClimate(chartDays, dailyWeather) {
   else if (totalRainMm7d < DRY_RAIN_MM && trend === 'falling') impact = 'dry_period_decline'
   else impact = 'no_clear_correlation'
 
+  // The rain total is already shown as its own figure on the card, so repeating it inside the
+  // sentence said the same number twice and pushed the conclusion to the end of a long clause.
   const impactText =
     impact === 'rain_driven_rise'
-      ? `ช่วง 7 วันที่ผ่านมามีฝนตกรวม ${totalRainMm7d.toFixed(1)} มม. สอดคล้องกับระดับน้ำที่เพิ่มขึ้น`
+      ? 'ฝนที่ตกสอดคล้องกับระดับน้ำที่เพิ่มขึ้น'
       : impact === 'dry_period_decline'
-        ? `ช่วง 7 วันที่ผ่านมาแทบไม่มีฝนตก (รวม ${totalRainMm7d.toFixed(1)} มม.) สอดคล้องกับระดับน้ำที่ลดลงต่อเนื่อง`
-        : `ปริมาณฝน (${totalRainMm7d.toFixed(1)} มม.) ในช่วงนี้ยังไม่มีความสัมพันธ์ชัดเจนกับการเปลี่ยนแปลงระดับน้ำ อาจเกิดจากปัจจัยอื่น เช่น การให้น้ำเข้าแปลงเอง`
+        ? 'ช่วงแล้ง สอดคล้องกับระดับน้ำที่ลดลง'
+        : 'ฝนยังไม่อธิบายการเปลี่ยนแปลงของระดับน้ำ อาจมาจากการให้น้ำเอง'
 
   return {
     chart7d,
-    insight: { trend, trendText, soilTrendText, impact, impactText, totalRainMm7d, avgTempC7d },
+    insight: {
+      trend, waterFromCm, waterToCm,
+      soilTrend, soilFromPct, soilToPct,
+      impact, impactText, totalRainMm7d, avgTempC7d,
+    },
     isSupplementaryOnly: true,
     disclaimer: DISCLAIMER,
     dataAvailable: true,
