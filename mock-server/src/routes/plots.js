@@ -6,6 +6,7 @@ import { computeSeasonProject } from '../seasonCredit.js'
 import { getThresholds } from '../thresholds.js'
 import { computeAdvisory } from '../advisory.js'
 import { computeClimateAnalysis } from '../climate.js'
+import { computeForecast } from '../forecast.js'
 
 const router = Router()
 
@@ -205,10 +206,24 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
 
   const chartDays = [...chartRows].reverse().map((r) => ({
     label: r.createdAt.toISOString().slice(5, 10),
+    // Full ISO date as well as the MM-DD label: afterLastPump compares against a pump timestamp,
+    // and MM-DD alone would mis-order across a year boundary.
+    date: r.createdAt.toISOString().slice(0, 10),
     waterLevelCm: waterLevelCmFor(r),
     soilMoisturePct: r.soilMoistureLevel ?? null,
   }))
+
+  const lastPump = await prisma.pumpEvent.findFirst({
+    where: { plotId: plot.id },
+    orderBy: { occurredAt: 'desc' },
+  })
+
   const climate = await computeClimateAnalysis({ device, chartDays })
+  const forecast = await computeForecast({
+    device, chartDays, thresholds,
+    latestTelemetryAt: latest?.createdAt,
+    lastPumpAt: lastPump?.occurredAt,
+  })
 
   res.json({
     data: {
@@ -234,6 +249,12 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       },
       advisory,
       climate,
+      forecast,
+      pump: {
+        lastPumpAt: lastPump?.occurredAt ?? null,
+        // Compared on the device's own calendar day, matching how chartDays buckets readings.
+        loggedToday: lastPump ? lastPump.occurredAt.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) : false,
+      },
       gas: {
         co2Ppm: latest?.carbonDioxideLevel ?? null,
         ch4Ppm: latest?.methaneLevel ?? null,
@@ -247,6 +268,32 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       lastUpdated: latest?.createdAt ?? new Date().toISOString(),
     },
   })
+})
+
+// The farmer declares an irrigation event. Deliberately takes no water-level or volume argument:
+// all the forecast needs is WHEN the field stopped drying on its own, and asking a farmer standing
+// in a paddy for a number they would have to estimate buys nothing and invites a wrong one.
+router.post('/:plotId/pump-events', requireSession, async (req, res) => {
+  const plot = await prisma.plot.findUnique({ where: { id: req.params.plotId } })
+  if (!plot) return res.status(404).json({ message: 'ไม่พบข้อมูลแปลงนา' })
+
+  // `occurredAt` is optional and exists so the farmer can confirm a rise the system already
+  // detected, which happened on an earlier date. Bounded on both sides: a future date would sit
+  // ahead of every reading and silently blank the forecast, and anything older than the chart
+  // window cannot affect the fit, so accepting it would only record an unverifiable claim.
+  let occurredAt
+  if (req.body?.occurredAt != null) {
+    occurredAt = new Date(req.body.occurredAt)
+    const daysAgo = (Date.now() - occurredAt.getTime()) / 86400000
+    if (Number.isNaN(occurredAt.getTime()) || daysAgo < 0 || daysAgo > 30) {
+      return res.status(400).json({ message: 'วันที่สูบน้ำไม่ถูกต้อง ต้องเป็นวันที่ภายใน 30 วันที่ผ่านมา' })
+    }
+  }
+
+  const event = await prisma.pumpEvent.create({
+    data: { plotId: plot.id, ...(occurredAt ? { occurredAt } : {}) },
+  })
+  res.status(201).json({ data: { id: event.id, occurredAt: event.occurredAt } })
 })
 
 router.get('/:plotId/awd-cycles', requireSession, async (req, res) => {

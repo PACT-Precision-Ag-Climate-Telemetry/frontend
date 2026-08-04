@@ -15,6 +15,8 @@ import ChartSection from '../components/dashboard/ChartSection.jsx'
 import AwdCycleHistory from '../components/dashboard/AwdCycleHistory.jsx'
 import AlertsList from '../components/dashboard/AlertsList.jsx'
 import ClimateInsightCard from '../components/dashboard/ClimateInsightCard.jsx'
+import ForecastCard from '../components/dashboard/ForecastCard.jsx'
+import PumpLogButton from '../components/dashboard/PumpLogButton.jsx'
 
 const NAV_ITEMS = (navigate) => [
   { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
@@ -150,6 +152,10 @@ export default function ScreenS6({ showToast }) {
   const soilForGrid = { moisture_pct: d.soil.moisturePct, status: d.soil.status }
   const waterChart = (d.chartWater7d || []).map((p) => ({ label: p.label, value: p.value }))
   const gasChart = (d.chartGas7d || []).map((p) => ({ label: p.label, value: p.value }))
+  const forecastChart =
+    d.forecast?.dataAvailable && d.forecast.projected.length > 0
+      ? d.forecast.projected.map((p) => ({ label: `+${p.day}ว`, value: p.levelCm }))
+      : null
   const cyclesForHistory = (awdCycles || []).map((c) => ({
     id: c.id, cycle_number: c.cycleNumber, phase: c.phase, start_time: c.startTime, end_time: c.endTime,
     water_management_category: c.waterManagementCategory, sf_w_applied: c.sfWApplied, status: c.status,
@@ -188,7 +194,18 @@ export default function ScreenS6({ showToast }) {
               <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5 md:hidden">SENSOR</div>
               <AwdCard awd={awdForCard} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusBorder} />
             </div>
-            <AdvisoryCard advisory={d.advisory} />
+            <div className="flex flex-col gap-2.5 h-full">
+              <AdvisoryCard advisory={d.advisory} />
+              <ForecastCard forecast={d.forecast} />
+              {/* Directly under the forecast it corrects — logging a pump only matters because
+                  the projection above assumes nobody moved the water. */}
+              <PumpLogButton
+                plotId={plotId}
+                loggedToday={d.pump?.loggedToday}
+                detectedRise={d.forecast?.detectedRise}
+                onLogged={handleManualRefresh}
+              />
+            </div>
           </div>
 
           {/* Desktop grid order (md:order-*) intentionally diverges from DOM/mobile order:
@@ -254,16 +271,17 @@ export default function ScreenS6({ showToast }) {
                   </div>
                   {chartTab === 'water' && waterChart.length > 0 && (
                     <ChartSection
+                      variant="line"
                       data={waterChart}
-                      maxV={Math.max(...waterChart.map((p) => Math.abs(p.value)), 1)}
                       color="#0ea5e9"
                       showThresholdLines
                       thresholds={thresholds}
                       rainData={d.climate?.dataAvailable ? (d.climate.chart7d || []).map((p) => ({ label: p.label, value: p.rainMm })) : null}
+                      forecastData={forecastChart}
                     />
                   )}
                   {chartTab === 'gas' && gasChart.length > 0 && (
-                    <ChartSection data={gasChart} maxV={Math.max(...gasChart.map((p) => p.value), 1)} color="#2d6a4f" />
+                    <ChartSection variant="line" unit="ppm" data={gasChart} color="#2d6a4f" />
                   )}
                 </>
               )}

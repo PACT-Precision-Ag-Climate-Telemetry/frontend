@@ -28,7 +28,7 @@ export default function AdvisoryCard({ advisory }) {
   const label = ADVISORY_LABELS[advisory.action] || advisory.action
 
   return (
-    <div className="rounded-3xl p-5 mb-2.5 md:mb-0 h-full flex flex-col justify-between" style={{ background: bg, border: `2px solid ${color}`, boxShadow: `0 4px 20px ${color}20` }}>
+    <div className="rounded-3xl p-5 mb-2.5 md:mb-0 flex-1 flex flex-col justify-between" style={{ background: bg, border: `2px solid ${color}`, boxShadow: `0 4px 20px ${color}20` }}>
       <div>
         <div className="text-xs font-extrabold tracking-[0.06em] mb-2" style={{ color }}>คำแนะนำการให้น้ำ</div>
         <div className="inline-block rounded-2xl px-4 py-1.5 mb-2" style={{ backgroundColor: color }}>

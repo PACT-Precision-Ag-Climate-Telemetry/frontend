@@ -1,9 +1,17 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { mergeAndAnalyzeClimate } from './climate.js'
+import { mergeAndAnalyzeClimate, pastOnlyWeather } from './climate.js'
 
 function weather(time, precip, temp) {
   return { time, precipitationSum: precip, temperatureMean: temp }
+}
+
+// Builds an ISO date string `offset` days from today (UTC), so these fixtures aren't tied to a
+// fixed calendar date — negative offsets are past days, 0 is today, positive offsets are future.
+const isoDaysFromToday = (offset) => {
+  const d = new Date()
+  d.setUTCDate(d.getUTCDate() + offset)
+  return d.toISOString().slice(0, 10)
 }
 
 describe('mergeAndAnalyzeClimate', () => {
@@ -28,7 +36,8 @@ describe('mergeAndAnalyzeClimate', () => {
     assert.equal(result.dataAvailable, true)
     assert.equal(result.insight.trend, 'falling')
     assert.equal(result.insight.impact, 'dry_period_decline')
-    assert.equal(result.insight.trendText, 'ระดับน้ำมีแนวโน้มลดลงต่อเนื่อง 4 วัน (จาก 8.1 ซม. เหลือ 3.2 ซม.)')
+    assert.equal(result.insight.waterFromCm, 8.1)
+    assert.equal(result.insight.waterToCm, 3.2)
     assert.equal(result.insight.totalRainMm7d, 0.3)
   })
 
@@ -108,7 +117,8 @@ describe('mergeAndAnalyzeClimate', () => {
     )
     const result = mergeAndAnalyzeClimate(chartDays, dailyWeather)
     assert.equal(result.insight.trend, 'falling')
-    assert.equal(result.insight.trendText, 'ระดับน้ำมีแนวโน้มลดลงต่อเนื่อง 3 วัน (จาก 8.0 ซม. เหลือ 4.0 ซม.)')
+    assert.equal(result.insight.waterFromCm, 8.0)
+    assert.equal(result.insight.waterToCm, 4.0)
   })
 
   test('soil moisture trend is computed independently of water-level trend and rain data', () => {
@@ -120,6 +130,58 @@ describe('mergeAndAnalyzeClimate', () => {
     const dailyWeather = weather(['2026-07-25', '2026-07-26', '2026-07-27'], [1.0, 2.0, 1.0], [28, 28, 28])
     const result = mergeAndAnalyzeClimate(chartDays, dailyWeather)
     assert.equal(result.insight.trend, 'stable')
-    assert.equal(result.insight.soilTrendText, 'ความชื้นดินมีแนวโน้มลดลง (จาก 30.0% เหลือ 20.0%)')
+    assert.equal(result.insight.soilTrend, 'falling')
+    assert.equal(result.insight.soilFromPct, 30.0)
+    assert.equal(result.insight.soilToPct, 20.0)
+  })
+})
+
+describe('pastOnlyWeather', () => {
+  test('null weather passes through unchanged', () => {
+    assert.equal(pastOnlyWeather(null), null)
+  })
+
+  test('drops today and future days, keeping only strictly-past entries', () => {
+    const offsets = [-2, -1, 0, 1, 2]
+    const dailyWeather = weather(offsets.map(isoDaysFromToday), [1, 2, 3, 4, 5], [28, 28.5, 29, 29.5, 30])
+    const result = pastOnlyWeather(dailyWeather)
+    assert.deepEqual(result.time, [isoDaysFromToday(-2), isoDaysFromToday(-1)])
+    assert.deepEqual(result.precipitationSum, [1, 2])
+    assert.deepEqual(result.temperatureMean, [28, 28.5])
+  })
+})
+
+describe('regression: forecast_days=4 must not leak today into the 7-day history', () => {
+  // Open-Meteo used to be requested with forecast_days=0, so "past_days=7" never included
+  // today. An earlier task in this branch changed that to forecast_days=4 for the water-level
+  // forecast feature, which means the raw response now includes a same-day forecast for today.
+  // Today is also always the newest label in chartDays (the newest telemetry day), so without
+  // upstream filtering it would pass mergeAndAnalyzeClimate's validDays check and get counted as
+  // "observed" rain in totalRainMm7d — a forecast presented as history. This test feeds
+  // mergeAndAnalyzeClimate the same raw shape Open-Meteo now returns (today + future days
+  // included) run through pastOnlyWeather first, exactly as computeClimateAnalysis does, and
+  // checks today's inflated forecast rain is excluded.
+  test('totalRainMm7d and chart7d exclude a same-day forecast value for today', () => {
+    const twoDaysAgoLabel = isoDaysFromToday(-2).slice(5, 10)
+    const yesterdayLabel = isoDaysFromToday(-1).slice(5, 10)
+    const todayLabel = isoDaysFromToday(0).slice(5, 10)
+
+    const chartDays = [
+      { label: twoDaysAgoLabel, waterLevelCm: 6.0 },
+      { label: yesterdayLabel, waterLevelCm: 5.0 },
+      { label: todayLabel, waterLevelCm: 4.0 }, // "today" — newest telemetry day, per the bug report
+    ]
+    // Shaped like Open-Meteo's forecast_days=4 response: past_days plus today plus future days,
+    // all in one flat array, with no marker distinguishing observed from forecast entries.
+    const dailyWeather = weather(
+      [isoDaysFromToday(-2), isoDaysFromToday(-1), isoDaysFromToday(0), isoDaysFromToday(1), isoDaysFromToday(2)],
+      [1.0, 2.0, 100.0, 3.0, 4.0], // today's 100mm is a same-day forecast; it must not reach totalRainMm7d
+      [28, 28.5, 35, 28, 28],
+    )
+
+    const result = mergeAndAnalyzeClimate(chartDays, pastOnlyWeather(dailyWeather))
+    assert.equal(result.insight.totalRainMm7d, 3.0) // 1.0 + 2.0, excluding today's 100mm
+    assert.equal(result.chart7d[2].label, todayLabel)
+    assert.equal(result.chart7d[2].rainMm, null) // today's bar stays the "no data yet" empty state
   })
 })

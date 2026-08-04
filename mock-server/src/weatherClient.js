@@ -5,6 +5,13 @@ const FETCH_TIMEOUT_MS = 5000
 const cache = new Map()
 const inFlight = new Map()
 
+export function buildWeatherUrl(latitude, longitude) {
+  return (
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+    `&daily=precipitation_sum,temperature_2m_mean&past_days=7&forecast_days=4&timezone=UTC`
+  )
+}
+
 export async function getDailyWeather({ latitude, longitude }) {
   const todayDateStr = new Date().toISOString().slice(0, 10)
   const cacheKey = `${latitude.toFixed(2)},${longitude.toFixed(2)}:${todayDateStr}`
@@ -19,9 +26,7 @@ export async function getDailyWeather({ latitude, longitude }) {
   if (existing) return existing
 
   const promise = (async () => {
-    const url =
-      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
-      `&daily=precipitation_sum,temperature_2m_mean&past_days=7&forecast_days=0&timezone=UTC`
+    const url = buildWeatherUrl(latitude, longitude)
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)

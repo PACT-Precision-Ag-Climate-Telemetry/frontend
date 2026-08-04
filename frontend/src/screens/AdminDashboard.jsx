@@ -148,6 +148,7 @@ const THRESHOLD_FIELDS = [
   { key: 'awdTarget', label: 'เกณฑ์ AWD (awdTarget)', hint: 'ซม. ใต้ผิวดิน มาตรฐาน = -15' },
   { key: 'criticalDry', label: 'เกณฑ์แห้งวิกฤต (criticalDry)', hint: 'ซม. ใต้ผิวดิน' },
   { key: 'prepareBufferCm', label: 'ระยะเตือนล่วงหน้า (prepareBufferCm)', hint: 'ซม. ก่อนถึงเกณฑ์ AWD ที่จะเริ่มเตือน "ควรเตรียมให้น้ำ"' },
+  { key: 'rainEffectivenessK', label: 'สัดส่วนฝนที่กลายเป็นน้ำขัง (k)', hint: '0–1 · FAO ระบุช่วง 0.5–0.8 สำหรับนาข้าว · ขึ้นกับความสูงคันนา' },
 ]
 
 function validateThresholds(v) {
@@ -155,6 +156,7 @@ function validateThresholds(v) {
     return 'ค่าต้องเรียงลำดับ: เกณฑ์แห้งวิกฤต < เกณฑ์ AWD < ผิวดิน < เกณฑ์น้ำท่วมขัง'
   }
   if (!(v.prepareBufferCm > 0)) return 'ระยะเตือนล่วงหน้าต้องมากกว่า 0'
+  if (!(v.rainEffectivenessK > 0 && v.rainEffectivenessK <= 1)) return 'ค่า k ต้องอยู่ระหว่าง 0 ถึง 1'
   return null
 }
 

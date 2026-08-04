@@ -143,6 +143,24 @@ model Plot {
   createdAt                DateTime  @default(now())
   device                   Device?   @relation(fields: [deviceId], references: [id])
   seasons                  Season[]
+  pumpEvents               PumpEvent[]
+}
+
+// A farmer-declared irrigation event. The forecast fits a drainage rate to recent readings and
+// assumes the only things moving the level are percolation, evapotranspiration and rain — a pump
+// is a third input with no sensor on it, so a run that straddles one describes the pump rather
+// than the field. Recording the event lets the fit restart after it.
+//
+// It doubles as evidence: T-VER-P-METH-13-08 p.34 requires water management to be recorded
+// throughout the growing season, so this log is something a project needs regardless.
+model PumpEvent {
+  id         String   @id @default(cuid())
+  plotId     String
+  occurredAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  plot       Plot     @relation(fields: [plotId], references: [id])
+
+  @@index([plotId, occurredAt])
 }
 
 model Season {
@@ -176,13 +194,14 @@ model AwdCycle {
 }
 
 model ThresholdConfig {
-  id              String   @id @default("singleton")
-  floodMax        Float
-  soilSurface     Float
-  awdTarget       Float
-  criticalDry     Float
-  prepareBufferCm Float    @default(5)
-  updatedAt       DateTime @updatedAt
+  id                 String   @id @default("singleton")
+  floodMax           Float
+  soilSurface        Float
+  awdTarget          Float
+  criticalDry        Float
+  prepareBufferCm    Float    @default(5)
+  rainEffectivenessK Float    @default(0.8)
+  updatedAt          DateTime @updatedAt
 }
 
 model Milestone {

@@ -25,6 +25,20 @@ import { computeSeasonProject } from '../src/seasonCredit.js'
 const args = Object.fromEntries(
   process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')),
 )
+// Reject anything not on this list instead of ignoring it. An unrecognised flag used to fall
+// through to the default silently — `--deviceId=` (rather than `--device=`) wrote a whole
+// backfill onto the wrong device and reported success, which is the same failure mode as the
+// `--reset` bug below: the option looked accepted and did nothing it was asked to do.
+const KNOWN_ARGS = [
+  'device', 'interval', 'daysPerTick', 'pattern', 'days', 'startCm', 'ratePerDay', 'reset', 'seasonDays',
+]
+const unknown = Object.keys(args).filter((a) => !KNOWN_ARGS.includes(a))
+if (unknown.length > 0) {
+  console.error(`ไม่รู้จักตัวเลือก: ${unknown.map((a) => `--${a}`).join(', ')}`)
+  console.error(`ตัวเลือกที่ใช้ได้: ${KNOWN_ARGS.map((a) => `--${a}`).join(', ')}`)
+  process.exit(1)
+}
+
 const deviceId = args.device ?? 'device-demo-0002'
 const intervalMs = Number(args.interval ?? 2000)
 const daysPerTick = Number(args.daysPerTick ?? 1)
@@ -38,7 +52,10 @@ const backfillPattern =
 const backfillDays = args.days == null ? null : Number(args.days)
 const startCm = Number(args.startCm ?? -1)
 const ratePerDay = Number(args.ratePerDay ?? 2)
-const reset = args.reset != null && args.reset !== 'false'
+// `--reset` carries no `=value`, so the parser above stores it as `{ reset: undefined }`. Test
+// for the KEY, not the value: `args.reset != null` is false for a flag that was actually passed,
+// which silently turned the whole option into a no-op.
+const reset = 'reset' in args && args.reset !== 'false'
 // Live mode walks seedDate a day further into the past on every tick, so a device that has been
 // simulated for a while ends up with a season thousands of days long. The credit figure scales
 // with that, so it inflates past anything a real rice season could produce. --seasonDays pins it

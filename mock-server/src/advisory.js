@@ -1,6 +1,8 @@
 import { prisma } from './db.js'
 
-const STALE_HOURS = 6
+// Exported so forecast.js can gate on the SAME window. Two modules reading the same telemetry
+// must not disagree about whether it is fresh enough to act on.
+export const STALE_HOURS = 6
 const LOW_BATTERY_PCT = 15
 const LOOKBACK_READINGS = 8
 
