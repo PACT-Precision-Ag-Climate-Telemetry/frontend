@@ -141,6 +141,48 @@ export function afterLastPump(chartDays, lastPumpAt) {
   return chartDays.filter((d) => d.date == null || d.date >= pumpDate)
 }
 
+// A rise this much larger than the day's rain can account for is read as irrigation. It only has
+// to clear sensor noise and the error in converting rain to level, while sitting far below any
+// real top-up, so the exact figure is not load-bearing.
+const RISE_TOLERANCE_CM = 1.0
+
+// Daily rainfall keyed by ISO date, so a rise can be checked against what fell that day.
+export function pastRainByDate(weather) {
+  const map = new Map()
+  if (!weather) return map
+  weather.time.forEach((isoDate, i) => {
+    const mm = weather.precipitationSum[i]
+    if (mm != null) map.set(isoDate, mm)
+  })
+  return map
+}
+
+// Catches the pump the farmer forgot to declare, without asking them for anything.
+//
+// This detects irrigation IN only, and that limit is deliberate. Water going in makes the level
+// RISE, and a rise has only two possible causes — rain, which we already hold daily figures for,
+// or a pump. Anything the rain cannot account for is therefore irrigation, and no invented
+// physical constant is needed to say so.
+//
+// Pumping OUT is not detected here. It moves the level in the same direction as natural drying,
+// so separating the two would need a ceiling on how fast a field can drain by itself. FAO's
+// 15-19 mm/day covers STANDING water, where water lost equals level dropped; once the level is
+// below the soil surface the water table falls faster per unit water lost, by a factor set by the
+// soil's drainable porosity, which we have not measured for these fields. Picking a below-surface
+// ceiling anyway would reject ordinary drying as if it were a pump. Declaring the event stays the
+// only reliable signal for draining until real field data exists to calibrate against.
+export function afterUnexplainedRise(chartDays, rainByDate, k) {
+  let cutIdx = 0
+  for (let i = 1; i < chartDays.length; i++) {
+    const rise = chartDays[i].waterLevelCm - chartDays[i - 1].waterLevelCm
+    if (rise <= 0) continue
+    const rainMm = chartDays[i].date != null ? (rainByDate.get(chartDays[i].date) ?? 0) : 0
+    const explainedCm = (rainMm * k) / MM_PER_CM
+    if (rise > explainedCm + RISE_TOLERANCE_CM) cutIdx = i
+  }
+  return chartDays.slice(cutIdx)
+}
+
 // Open-Meteo returns past_days=7 followed by forecast_days=4 in one flat array (one day more than
 // the 3-day horizon below, because Open-Meteo's forecast_days counts today itself as day 1 — so
 // getting 3 days strictly after today requires asking for 4). Future days are the ones dated
@@ -188,12 +230,19 @@ export async function computeForecast({ device, chartDays, thresholds, latestTel
   // rain defaulted to 0 and present the result as a rain-inclusive forecast, which would be a lie.
   const future = weather ? futureRainMm(weather) : []
 
-  // Pump cut first, then the soil-surface split: the surface split walks back from the newest
-  // reading, so trimming the pre-pump days beforehand is what stops it walking across the pump.
+  // Order matters. The declared pump is trimmed first because it is the farmer's own statement of
+  // fact; the rain check then catches any refill they did not declare; the soil-surface split runs
+  // last, since it walks back from the newest reading and would otherwise walk across either cut.
+  // One k for both directions: the same fraction that turns forecast rain into a future rise is
+  // what decides whether a rise already seen was rain or a pump. Two constants could drift apart.
+  const k = thresholds.rainEffectivenessK
+  const declared = afterLastPump(chartDays, lastPumpAt)
+  const trimmed = afterUnexplainedRise(declared, pastRainByDate(weather), k)
+
   return projectWaterLevel({
-    phaseDays: currentPhaseDays(afterLastPump(chartDays, lastPumpAt), thresholds.soilSurface),
+    phaseDays: currentPhaseDays(trimmed, thresholds.soilSurface),
     forecastRainMm: usableFutureRain(future),
     thresholds,
-    k: thresholds.rainEffectivenessK,
+    k,
   })
 }

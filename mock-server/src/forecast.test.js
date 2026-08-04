@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain, computeForecast, afterLastPump } from './forecast.js'
+import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain, computeForecast, afterLastPump, afterUnexplainedRise, pastRainByDate } from './forecast.js'
 import { STALE_HOURS } from './advisory.js'
 
 // Builds an ISO date string `offset` days from today (UTC), so these fixtures aren't tied to a
@@ -291,5 +291,89 @@ describe('afterLastPump', () => {
   test('days without a date are kept rather than silently dropped', () => {
     const mixed = [{ waterLevelCm: -5 }, { date: '2026-08-07', waterLevelCm: -6 }]
     assert.equal(afterLastPump(mixed, new Date('2026-08-07T00:00:00Z')).length, 2)
+  })
+})
+
+describe('afterUnexplainedRise', () => {
+  const TH_K = 0.8
+  const rain = (entries) => new Map(Object.entries(entries))
+
+  // Case E again, but nobody pressed the button. Below the soil surface a rise has only two
+  // possible causes, and 0 mm of rain rules one of them out.
+  const CASE_E = [
+    { date: '2026-08-01', waterLevelCm: -11 },
+    { date: '2026-08-02', waterLevelCm: -9 },
+    { date: '2026-08-03', waterLevelCm: -10 },
+    { date: '2026-08-04', waterLevelCm: -11 },
+    { date: '2026-08-05', waterLevelCm: -12 },
+    { date: '2026-08-06', waterLevelCm: -13 },
+    { date: '2026-08-07', waterLevelCm: -14 },
+  ]
+
+  test('a rise with no rain to explain it is treated as a pump', () => {
+    const kept = afterUnexplainedRise(CASE_E, rain({ '2026-08-02': 0 }), TH_K)
+    assert.equal(kept.length, 6)
+    assert.equal(kept[0].date, '2026-08-02')
+    assert.equal(Number(linearFit(kept.map((d) => d.waterLevelCm)).slope.toFixed(2)), -1.0)
+  })
+
+  // The guard has to survive real weather, or it would restart the fit after every shower and the
+  // card would spend the rainy season saying it has no data.
+  test('the same rise is left alone when that day had enough rain to cause it', () => {
+    // 2 cm rise needs 25mm at k=0.8; 40mm more than covers it.
+    const kept = afterUnexplainedRise(CASE_E, rain({ '2026-08-02': 40 }), TH_K)
+    assert.equal(kept.length, 7)
+  })
+
+  test('rain that only partly explains the rise still counts as a pump', () => {
+    // 5mm buys 0.4cm. The 2cm rise clears that plus the 1cm tolerance.
+    const kept = afterUnexplainedRise(CASE_E, rain({ '2026-08-02': 5 }), TH_K)
+    assert.equal(kept[0].date, '2026-08-02')
+  })
+
+  test('sensor noise does not restart the fit', () => {
+    const jitter = [
+      { date: '2026-08-05', waterLevelCm: -12 },
+      { date: '2026-08-06', waterLevelCm: -11.6 }, // +0.4cm, under tolerance
+      { date: '2026-08-07', waterLevelCm: -13 },
+    ]
+    assert.equal(afterUnexplainedRise(jitter, rain({}), TH_K).length, 3)
+  })
+
+  test('the latest unexplained rise wins when there are several', () => {
+    const twice = [
+      { date: '2026-08-01', waterLevelCm: -10 },
+      { date: '2026-08-02', waterLevelCm: -5 },
+      { date: '2026-08-03', waterLevelCm: -7 },
+      { date: '2026-08-04', waterLevelCm: -3 },
+      { date: '2026-08-05', waterLevelCm: -5 },
+    ]
+    assert.equal(afterUnexplainedRise(twice, rain({}), TH_K)[0].date, '2026-08-04')
+  })
+
+  test('a steady fall is never mistaken for a pump', () => {
+    const drying = [
+      { date: '2026-08-05', waterLevelCm: -5 },
+      { date: '2026-08-06', waterLevelCm: -7 },
+      { date: '2026-08-07', waterLevelCm: -9 },
+    ]
+    assert.equal(afterUnexplainedRise(drying, rain({}), TH_K).length, 3)
+  })
+
+  test('no weather at all leaves every rise looking unexplained, which is the safe reading', () => {
+    // Open-Meteo being down must not let an undeclared refill through as natural drying.
+    assert.equal(afterUnexplainedRise(CASE_E, new Map(), TH_K)[0].date, '2026-08-02')
+  })
+})
+
+describe('pastRainByDate', () => {
+  test('no weather yields an empty map rather than throwing', () => {
+    assert.equal(pastRainByDate(null).size, 0)
+  })
+
+  test('days Open-Meteo reported no figure for are skipped, not read as zero rain', () => {
+    const map = pastRainByDate({ time: ['2026-08-01', '2026-08-02'], precipitationSum: [12, null] })
+    assert.equal(map.get('2026-08-01'), 12)
+    assert.equal(map.has('2026-08-02'), false)
   })
 })
