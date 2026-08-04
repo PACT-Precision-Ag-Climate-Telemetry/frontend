@@ -85,13 +85,15 @@ const PLOT_W = W - PAD_L - PAD_R
 const PLOT_H = H - PAD_T - PAD_B
 
 // Round tick values (…, -15, -10, -5, 0, 5, …) rather than whatever the data range happens to be.
+// Returns { ticks, decimals } — a step under 1 needs a decimal place, or every label rounds to
+// the same integer and the axis reads 4, 4, 3, 3.
 function niceTicks(lo, hi, target = 5) {
   const raw = (hi - lo) / target
   const mag = Math.pow(10, Math.floor(Math.log10(raw)))
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag
   const out = []
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(Number(v.toFixed(4)))
-  return out
+  return { ticks: out, decimals: step < 1 ? (step < 0.1 ? 2 : 1) : 0 }
 }
 
 function LinePlot({ data, color, thresholds, rainData, forecastData, unit }) {
@@ -167,7 +169,7 @@ function LinePlot({ data, color, thresholds, rainData, forecastData, unit }) {
       )}
 
       {/* gridlines on round values */}
-      {niceTicks(lo, hi).map((v) => (
+      {niceTicks(lo, hi).ticks.map((v) => (
         <line key={`g${v}`} x1={PAD_L} y1={yOf(v)} x2={PAD_L + PLOT_W} y2={yOf(v)} stroke={RULE} strokeWidth="0.6" />
       ))}
 
@@ -213,10 +215,10 @@ function LinePlot({ data, color, thresholds, rainData, forecastData, unit }) {
       )}
 
       {/* y axis: round ticks with marks, and the unit named once at the top */}
-      {niceTicks(lo, hi).map((v) => (
+      {niceTicks(lo, hi).ticks.map((v) => (
         <g key={`yt${v}`}>
           <line x1={PAD_L - 2.5} y1={yOf(v)} x2={PAD_L} y2={yOf(v)} stroke={AXIS} strokeWidth="0.8" />
-          <text x={PAD_L - 4.5} y={yOf(v) + 2} textAnchor="end" fontSize="6" fill={MUTED} opacity="0.75">{v.toFixed(0)}</text>
+          <text x={PAD_L - 4.5} y={yOf(v) + 2} textAnchor="end" fontSize="6" fill={MUTED} opacity="0.75">{v.toFixed(niceTicks(lo, hi).decimals)}</text>
         </g>
       ))}
       <text x={PAD_L - 4.5} y={PAD_T - 4} textAnchor="end" fontSize="5.5" fill={MUTED} opacity="0.7">{unit}</text>
