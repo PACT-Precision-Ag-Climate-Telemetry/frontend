@@ -122,6 +122,11 @@ model Telemetry {
   soilMoistureRaw     Float?
   createdAt           DateTime @default(now())
   device              Device   @relation(fields: [deviceId], references: [id])
+
+  // Every read of this table filters by deviceId and then orders or ranges on createdAt: the
+  // dashboard's newest-500, and classifySeason's everything-since-seedDate. Without this the
+  // engine scans and sorts the whole table on each one, and the dashboard polls every 5s.
+  @@index([deviceId, createdAt])
 }
 
 model Plot {
