@@ -1,4 +1,18 @@
-import { STATUS_COLOR_MAP } from './statusColors.js'
+import { STATUS_COLOR_MAP, WATER, WATER_STRONG } from './statusColors.js'
+
+// Three named bands rather than two hairlines on a bare track. The scale runs wet-to-dry, left to
+// right, and the whole product is about getting the level into the rightmost band and keeping it
+// there — a farmer should be able to see which band they are in without decoding two 2px ticks.
+//
+// `fill` tints the band (a graphical object) and `ink` writes its name (text, which has to clear
+// 4.5:1 against whichever of the five status tints the card is wearing). They differ only for
+// water, whose band colour measured 2.61:1 as a label on the yellow tint — the exact case
+// WATER_STRONG exists for.
+const ZONES = [
+  { key: 'flooded', label: 'น้ำขัง', fill: WATER, ink: WATER_STRONG },
+  { key: 'drying', label: 'กำลังแห้ง', fill: STATUS_COLOR_MAP.yellow, ink: STATUS_COLOR_MAP.yellow },
+  { key: 'awd', label: 'โซน AWD', fill: STATUS_COLOR_MAP.green, ink: STATUS_COLOR_MAP.green },
+]
 
 export default function AwdCard({ awd, thresholds, statusColor, statusBg, statusBorder }) {
   const wl = awd.water_level_cm
@@ -7,12 +21,23 @@ export default function AwdCard({ awd, thresholds, statusColor, statusBg, status
   const rangeMax = flood_max
   const rangeSpan = rangeMax - rangeMin
 
-  const pct = Math.max(0, Math.min(100, ((rangeMax - wl) / rangeSpan) * 100))
-  const marker0Pct = Math.max(0, Math.min(100, ((rangeMax - soil_surface) / rangeSpan) * 100))
-  const markerAwdPct = Math.max(0, Math.min(100, ((rangeMax - awd_target) / rangeSpan) * 100))
+  const posOf = (v) => Math.max(0, Math.min(100, ((rangeMax - v) / rangeSpan) * 100))
+  const pct = posOf(wl)
+  const marker0Pct = posOf(soil_surface)
+  const markerAwdPct = posOf(awd_target)
+  // Left edge and width of each band, in the same left-to-right (wet-to-dry) order as ZONES.
+  const bands = [
+    { left: 0, width: marker0Pct },
+    { left: marker0Pct, width: markerAwdPct - marker0Pct },
+    { left: markerAwdPct, width: 100 - markerAwdPct },
+  ]
 
   return (
-    <div className="rounded-3xl p-5 mb-2.5 md:mb-0" style={{ background: statusBg, border: `2px solid ${statusBorder}`, boxShadow: `0 4px 20px ${statusBorder}20` }}>
+    // h-full + flex column so this card can be stretched to match the credit card beside it
+    // without the slack pooling into one dead gap: the heading stays at the top, the scale stays
+    // at the bottom, and the reading in between centres itself in whatever height the row settles
+    // at — which is how a gauge reads anyway.
+    <div className="rounded-3xl p-5 mb-2.5 md:mb-0 h-full flex flex-col" style={{ background: statusBg, border: `2px solid ${statusBorder}`, boxShadow: `0 4px 20px ${statusBorder}20` }}>
       {/* The Thai gloss rides along with the acronym rather than living in a help page. This is
           the screen a farmer opens every day, and "AWD" appeared on it eleven times with nothing
           anywhere saying what it stands for. "เปียกสลับแห้ง" is the same wording
@@ -20,52 +45,91 @@ export default function AwdCard({ awd, thresholds, statusColor, statusBg, status
           The heading spans the card instead of sharing its row with the status pill — the two
           together no longer fit on one line, and letting the heading wrap beside the pill pushed
           them into each other. */}
-      <div className="text-xs font-extrabold tracking-[0.06em] mb-2" style={{ color: statusColor }}>
+      <div className="text-xs font-extrabold tracking-[0.06em] mb-2 shrink-0" style={{ color: statusColor }}>
         ระดับน้ำ AWD <span className="font-bold opacity-90">(เปียกสลับแห้ง)</span>
       </div>
-      <div className="flex justify-between items-start mb-3.5">
-        <div>
-          <div className="flex items-baseline gap-1.5">
-            <div className="text-4xl md:text-3xl font-extrabold text-primary leading-none">{wl.toFixed(1)}</div>
-            <div className="text-md font-bold text-on-surf-var">ซม.</div>
-          </div>
-          {awd.distance_to_awd_threshold_cm != null && (
-            <div className="text-2xs text-on-surf-var mt-1">
-              อีก {awd.distance_to_awd_threshold_cm.toFixed(1)} ซม. ถึงเกณฑ์ AWD
+
+      <div className="flex-1 flex flex-col justify-center min-h-0 py-1">
+        <div className="flex justify-between items-start gap-2">
+          <div>
+            <div className="flex items-baseline gap-1.5">
+              <div className="text-4xl md:text-5xl font-extrabold text-primary leading-none">{wl.toFixed(1)}</div>
+              <div className="text-md font-bold text-on-surf-var">ซม.</div>
             </div>
-          )}
-        </div>
-        <div className="rounded-2xl px-4 py-1.5 shrink-0 max-w-[45%] text-right" style={{ backgroundColor: statusColor }}>
-          <div className="text-sm font-extrabold text-white">{awd.status_label}</div>
+            {awd.distance_to_awd_threshold_cm != null && (
+              <div className="text-2xs text-on-surf-var mt-1">
+                อีก {awd.distance_to_awd_threshold_cm.toFixed(1)} ซม. ถึงเกณฑ์ AWD
+              </div>
+            )}
+          </div>
+          <div className="rounded-2xl px-4 py-1.5 shrink-0 max-w-[48%] text-right" style={{ backgroundColor: statusColor }}>
+            <div className="text-sm font-extrabold text-white">{awd.status_label}</div>
+          </div>
         </div>
       </div>
-      <div>
-      <div className="relative h-2.5 bg-surf-var rounded-[5px] mt-1">
-        <div
-          className="absolute h-full"
-          style={{ left: `${marker0Pct}%`, transform: 'translateX(-50%)', width: '2px', backgroundColor: STATUS_COLOR_MAP.gray, opacity: 0.6 }}
-          title="ผิวดิน"
-        />
-        <div
-          className="absolute h-full"
-          style={{ left: `${markerAwdPct}%`, transform: 'translateX(-50%)', width: '2px', backgroundColor: STATUS_COLOR_MAP.red, opacity: 0.7 }}
-          title="เกณฑ์ AWD"
-        />
-        <div
-          className="absolute h-full rounded-[3px]"
-          style={{ left: `${pct}%`, transform: 'translateX(-50%)', width: '4px', backgroundColor: statusColor, boxShadow: `0 0 0 3px white` }}
-        />
-      </div>
-      <div className="flex justify-between text-2xs font-semibold mt-1.5">
-        <span style={{ color: STATUS_COLOR_MAP.gray }}>│ ผิวดิน (0)</span>
-        <span style={{ color: STATUS_COLOR_MAP.red }}>│ เกณฑ์ AWD ({awd_target})</span>
-      </div>
-      {awd.water_level_data_quality === 'unconfirmed' && (
-        <div className="text-2xs text-on-surf-var mt-2 flex items-center gap-1">
-          <span>⚠</span>
-          <span>ข้อมูลระดับน้ำยังไม่ยืนยัน</span>
+
+      <div className="shrink-0 mt-3">
+        {/* Band names sit above the track they describe, each centred over its own band and
+            hidden when the band is too narrow to hold a word. */}
+        <div className="relative h-4 mb-1">
+          {ZONES.map((z, i) => bands[i].width > 16 && (
+            <div
+              key={z.key}
+              className="absolute text-2xs font-bold text-center truncate px-0.5"
+              style={{ left: `${bands[i].left}%`, width: `${bands[i].width}%`, color: z.ink }}
+            >
+              {z.label}
+            </div>
+          ))}
         </div>
-      )}
+
+        {/* White base, not the surf-var track this used to sit on. The card's own background is
+            whichever status tint applies (five of them), so a band tinted over that base landed
+            muddy against the yellow one and invisible against the green. Over white the three
+            bands read the same way on every status. */}
+        <div className="relative h-3.5 rounded-[7px] overflow-hidden bg-white border border-black/5">
+          {ZONES.map((z, i) => (
+            <div
+              key={z.key}
+              className="absolute inset-y-0"
+              style={{ left: `${bands[i].left}%`, width: `${bands[i].width}%`, backgroundColor: z.fill, opacity: 0.45 }}
+            />
+          ))}
+          {/* Ink, not statusColor. The marker's only job is to say where the level is, and drawing
+              it in the status colour made it the same hue as the band it usually sits in — a
+              mustard marker on the mustard "กำลังแห้ง" band. Status is already carried by the
+              pill, the border and the card's own tint; position needs to be the darkest thing on
+              the track whatever the status is. */}
+          <div
+            className="absolute inset-y-0 rounded-[2px]"
+            style={{ left: `${pct}%`, transform: 'translateX(-50%)', width: '5px', backgroundColor: '#151c22', boxShadow: '0 0 0 2px white' }}
+          />
+        </div>
+
+        {/* The two boundaries a farmer acts on, pinned under the exact positions they mark rather
+            than flushed to the card's edges — flushing put "ผิวดิน (0)" nowhere near the tick it
+            named. */}
+        <div className="relative h-4 mt-1">
+          <div
+            className="absolute text-2xs font-semibold whitespace-nowrap -translate-x-1/2"
+            style={{ left: `${marker0Pct}%`, color: STATUS_COLOR_MAP.gray }}
+          >
+            ผิวดิน ({soil_surface})
+          </div>
+          <div
+            className="absolute text-2xs font-semibold whitespace-nowrap -translate-x-1/2"
+            style={{ left: `${markerAwdPct}%`, color: STATUS_COLOR_MAP.red }}
+          >
+            เกณฑ์ AWD ({awd_target})
+          </div>
+        </div>
+
+        {awd.water_level_data_quality === 'unconfirmed' && (
+          <div className="text-2xs text-on-surf-var mt-2 flex items-center gap-1">
+            <span>⚠</span>
+            <span>ข้อมูลระดับน้ำยังไม่ยืนยัน</span>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -194,12 +194,15 @@ export default function ScreenS6({ showToast }) {
               on, and the pump log that corrects the projection. Three cards that are read
               together belong on one line together.
 
-              items-start on both, never items-stretch: stretching made every card in a row match
-              the tallest, which on a plot with little data left 157px of empty green inside the
-              credit card and a matching void inside the AWD one — 42% of each card was nothing. A
-              card sized to its content reads as finished; a card stretched past it reads as
-              broken. */}
-          <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
+              The top row stretches its two cards to a common height; the bottom row does not.
+              That is not inconsistency — it is the same rule applied to different content. Two
+              headline figures side by side read as a pair, and a pair with mismatched bottom
+              edges reads as broken. Stretching is only safe because both cards distribute their
+              slack (the AWD reading centres itself, the credit card's footer anchors) rather than
+              pooling it in one dead gap, which is what made the original 3-column stretch leave
+              157px of empty green. The bottom row's three cards are independent answers of
+              genuinely different lengths, so they stay at items-start. */}
+          <div className="md:grid md:grid-cols-2 md:gap-3 md:items-stretch">
             <CreditCard
               credit={d.totalCreditTco2e}
               potential={d.potentialCreditTco2e}
