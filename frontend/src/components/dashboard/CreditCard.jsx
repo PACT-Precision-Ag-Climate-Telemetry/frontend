@@ -1,32 +1,66 @@
-export default function CreditCard({ credit, area, disclaimer }) {
-  const baht = Math.round(credit * 500)
+const BAHT_PER_TCO2E = 500
+
+// The season's target sits under the running total because the running total alone is misleading
+// for most of the season: it starts at 0 and cannot move until the first drainage cycle closes, so
+// the biggest number on the farmer's screen reads "this earns nothing" for weeks with nothing to
+// say whether that is normal. The bar shows the same two numbers as a proportion — a farmer three
+// weeks in wants to know whether they are on course, which is a question about the gap, not about
+// either figure on its own.
+export default function CreditCard({ credit, potential, potentialSeasonDays, area, disclaimer }) {
+  const baht = Math.round(credit * BAHT_PER_TCO2E)
+  // Hidden rather than shown as 100% when there is no headroom left to project. That happens on a
+  // plot whose baseline is already AWD, where the honest answer is that this season earns nothing
+  // extra — a full bar would say the opposite.
+  const showTarget = typeof potential === 'number' && potential > credit
+  const pct = showTarget ? Math.min(100, (credit / potential) * 100) : 0
+
   return (
     <div className="rounded-3xl p-5 my-3.5 md:my-0 relative overflow-hidden h-full flex flex-col justify-between" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
       <div>
-        <div className="text-xs font-extrabold text-white/70 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
+        <div className="text-xs font-extrabold text-white/80 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
         <div className="text-5xl md:text-3xl font-extrabold text-white leading-none">{credit.toFixed(1)}</div>
-        <div className="text-sm text-white/80 mb-3.5">tCO₂e</div>
+        <div className="text-sm text-white/85 mb-3.5">tCO₂e</div>
+
+        {showTarget && (
+          <div className="mt-4">
+            <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+              <div className="h-full rounded-full bg-sec-cont transition-all duration-500" style={{ width: `${pct}%` }} />
+            </div>
+            <div className="text-2xs text-white/85 mt-2 leading-snug">
+              ถ้าทำ AWD ครบทั้งฤดู ({potentialSeasonDays} วัน) แปลงนี้จะได้ประมาณ{' '}
+              <span className="font-extrabold text-sec-cont">{potential.toFixed(1)} tCO₂e</span>
+              {' '}({(potential * BAHT_PER_TCO2E).toLocaleString()} บาท)
+            </div>
+            {/* Named as a projection in the same breath as the number, not in a footnote below it.
+                It rests on a nominal season length that is still a placeholder for the
+                methodology's real L_s — see docs/REFERENCES.md. */}
+            <div className="text-2xs text-white/70 mt-1 leading-snug">
+              เป็นเป้าหมาย ไม่ใช่ยอดที่ได้แล้ว
+            </div>
+          </div>
+        )}
       </div>
-      <div>
+
+      <div className="mt-4">
         <div className="h-px bg-white/15 mb-3.5" />
         <div className="flex justify-between">
           <div className="text-center">
             <div className="text-md font-extrabold text-sec-cont">{baht.toLocaleString()}</div>
-            <div className="text-2xs text-white/60 mt-0.5">บาท</div>
+            <div className="text-2xs text-white/75 mt-0.5">บาท</div>
           </div>
           <div className="w-px bg-white/15" />
           <div className="text-center">
             <div className="text-md font-extrabold text-white">{area}</div>
-            <div className="text-2xs text-white/60 mt-0.5">ไร่</div>
+            <div className="text-2xs text-white/75 mt-0.5">ไร่</div>
           </div>
           <div className="w-px bg-white/15" />
           <div className="text-center">
             <div className="text-md font-extrabold text-on-primary-cont">Premium T-VER</div>
-            <div className="text-2xs text-white/60 mt-0.5">มาตรฐาน</div>
+            <div className="text-2xs text-white/75 mt-0.5">มาตรฐาน</div>
           </div>
         </div>
         {disclaimer && (
-          <div className="text-2xs text-white/60 mt-3 leading-tight">{disclaimer}</div>
+          <div className="text-2xs text-white/75 mt-3 leading-tight">{disclaimer}</div>
         )}
       </div>
     </div>

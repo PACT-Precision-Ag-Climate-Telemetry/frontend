@@ -1,8 +1,8 @@
 import { test, describe, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { prisma } from './db.js'
-import { finalizeSeason, actualSeasonDaysSince, computeSeasonProject } from './seasonCredit.js'
-import { computeSeasonEr, SFW } from './credit.js'
+import { finalizeSeason, actualSeasonDaysSince, computeSeasonProject, computeSeasonPotential } from './seasonCredit.js'
+import { computeSeasonEr, DEFAULT_SEASON_DAYS, SFW } from './credit.js'
 
 describe('finalizeSeason', () => {
   let device, plot, season
@@ -216,5 +216,61 @@ describe('season lifecycle: live project through harvest to frozen', () => {
     await prisma.season.delete({ where: { id: season.id } })
     await prisma.plot.delete({ where: { id: plot.id } })
     await prisma.device.delete({ where: { id: device.id } })
+  })
+})
+
+describe('computeSeasonPotential', () => {
+  // Pure function — plain objects, no database. These mirror the shape the dashboard route reads
+  // off Prisma, not a fixture it has to create.
+  const floodedPlot = {
+    areaRai: 5,
+    baselineWaterMgmt: 'continuous_flooding',
+    baselinePreSeasonWater: 'flood_gt_30d',
+    baselineOrganicMaterial: 'farm_manure',
+    fertilizerAmountKgPerRai: 300,
+  }
+  const season = { fertilizerNKgPerRai: 37.5 }
+
+  test('is the same ER arithmetic with the project category pinned to multiple_drainage', () => {
+    const expected = computeSeasonEr({
+      areaRai: floodedPlot.areaRai,
+      baselineWaterMgmtKey: floodedPlot.baselineWaterMgmt,
+      projectWaterMgmtKey: 'multiple_drainage',
+      preSeasonWaterKey: floodedPlot.baselinePreSeasonWater,
+      organicMaterialKey: floodedPlot.baselineOrganicMaterial,
+      roaKgPerRai: floodedPlot.fertilizerAmountKgPerRai,
+      actualSeasonDays: DEFAULT_SEASON_DAYS,
+      fertilizerNKgPerRai: season.fertilizerNKgPerRai,
+    }).totalCreditTco2e
+
+    assert.equal(computeSeasonPotential(floodedPlot, season), expected)
+    // Guard the assertion above against passing for the wrong reason: a projection that came out
+    // at zero would match a broken implementation that also returns zero.
+    assert.ok(expected > 0, 'a continuously-flooded baseline must have headroom to project')
+  })
+
+  test('exceeds the same season measured mid-way, so it reads as a target rather than a total', () => {
+    const soFar = computeSeasonEr({
+      areaRai: floodedPlot.areaRai,
+      baselineWaterMgmtKey: floodedPlot.baselineWaterMgmt,
+      projectWaterMgmtKey: 'multiple_drainage',
+      preSeasonWaterKey: floodedPlot.baselinePreSeasonWater,
+      organicMaterialKey: floodedPlot.baselineOrganicMaterial,
+      roaKgPerRai: floodedPlot.fertilizerAmountKgPerRai,
+      actualSeasonDays: 30,
+      fertilizerNKgPerRai: season.fertilizerNKgPerRai,
+    }).totalCreditTco2e
+
+    assert.ok(computeSeasonPotential(floodedPlot, season) > soFar)
+  })
+
+  test('is zero when the baseline is already multiple_drainage — no improvement left to project', () => {
+    const awdPlot = { ...floodedPlot, baselineWaterMgmt: 'multiple_drainage' }
+    assert.equal(computeSeasonPotential(awdPlot, season), 0)
+  })
+
+  test('treats a season with no declared fertiliser as zero N2O rather than throwing', () => {
+    assert.ok(computeSeasonPotential(floodedPlot, null) > 0)
+    assert.ok(computeSeasonPotential(floodedPlot, {}) > 0)
   })
 })

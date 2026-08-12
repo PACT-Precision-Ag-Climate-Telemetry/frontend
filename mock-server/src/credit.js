@@ -25,6 +25,11 @@ export const UD = 0.15 // uncertainty deduction (15%)
 export const GWP_N2O = 273 // IPCC AR6 default — ยังไม่ยืนยันกับ TGO
 export const EF1 = 0.003 // kgN2O-N/kgN, IPCC 2019 Refinement (นาข้าว) — ยังไม่ยืนยันกับ TGO
 export const FERTILIZER_N_PERCENT = 0.46 // สมมติฐานปุ๋ยยูเรีย 46-0-0
+// Nominal season length, used wherever a figure has to be quoted before the season has actually
+// run (the pre-registration estimate, and the dashboard's full-season projection). Still the
+// hardcoded placeholder for the methodology's real L_s — see docs/REFERENCES.md — so anything
+// derived from it has to be presented to the farmer as a projection, never as an entitlement.
+export const DEFAULT_SEASON_DAYS = 120
 
 export function computeSfo(organicMaterialKey, roaKgPerRai = 0) {
   const cfoa = CFOA[organicMaterialKey] ?? 0
@@ -39,7 +44,7 @@ export function computeCreditEstimate({ areaRai, waterMgmtKey, preSeasonWaterKey
   // the mock schema has no dedicated field for this, so callers reuse
   // plot.fertilizerAmountKgPerRai as a proxy. Known simplification, not a hidden bug.
   const sfo = computeSfo(organicMaterialKey, roaKgPerRai)
-  const seasonDays = 120
+  const seasonDays = DEFAULT_SEASON_DAYS
   const efCh4 = EC_B * sfw * sfp * sfo // kgCH4/rai/day
   const totalCh4Kg = efCh4 * areaRai * seasonDays
   const tco2ePerSeason = (totalCh4Kg * GWP_CH4) / 1000

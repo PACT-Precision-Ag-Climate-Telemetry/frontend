@@ -1,8 +1,8 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { requireSession } from './_auth.js'
-import { computeCreditEstimate, EC_B, SFW } from '../credit.js'
-import { computeSeasonProject } from '../seasonCredit.js'
+import { computeCreditEstimate, DEFAULT_SEASON_DAYS, EC_B, SFW } from '../credit.js'
+import { computeSeasonProject, computeSeasonPotential } from '../seasonCredit.js'
 import { getThresholds } from '../thresholds.js'
 import { computeAdvisory } from '../advisory.js'
 import { computeClimateAnalysis } from '../climate.js'
@@ -167,6 +167,12 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
   // can only grow from 0 as AWD categories improve during the season, never regress.
   totalCreditTco2e = Math.max(0, totalCreditTco2e)
 
+  // What a full season of AWD is worth on this plot. The live figure above starts every season at
+  // 0 and stays there until the first drainage cycle closes, so for the first weeks the largest
+  // thing on the farmer's screen reads "this earns nothing" with no way to tell whether that is
+  // normal. It is a target, not an entitlement, and the UI has to label it as one.
+  const potentialCreditTco2e = computeSeasonPotential(plot, season)
+
   let latest = null
   if (plot.deviceId) {
     latest = await prisma.telemetry.findFirst({
@@ -234,6 +240,8 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       seasonId: season?.id ?? null,
       seasonName: season?.seasonName ?? null,
       totalCreditTco2e,
+      potentialCreditTco2e,
+      potentialSeasonDays: DEFAULT_SEASON_DAYS,
       creditCalculationBasis: 'awd_water_category',
       creditIsInternalApproximation: true,
       creditDisclaimer: 'ตัวเลขนี้เป็นค่าประมาณภายในจากข้อมูล AWD ที่ตรวจพบจริง ยังไม่ใช่ตัวเลขเครดิตที่ยื่นต่อ TGO อย่างเป็นทางการ',

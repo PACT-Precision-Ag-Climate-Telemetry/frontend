@@ -187,6 +187,8 @@ export default function ScreenS6({ showToast }) {
           <div className="md:grid md:grid-cols-3 md:gap-3 md:items-stretch">
             <CreditCard
               credit={d.totalCreditTco2e}
+              potential={d.potentialCreditTco2e}
+              potentialSeasonDays={d.potentialSeasonDays}
               area={d.areaRai}
               disclaimer={d.creditIsInternalApproximation ? d.creditDisclaimer : null}
             />
