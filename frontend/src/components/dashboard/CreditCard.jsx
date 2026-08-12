@@ -15,7 +15,7 @@ export default function CreditCard({ credit, potential, potentialSeasonDays, are
   const pct = showTarget ? Math.min(100, (credit / potential) * 100) : 0
 
   return (
-    <div className="rounded-3xl p-5 my-3.5 md:my-0 relative overflow-hidden h-full flex flex-col justify-between" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
+    <div className="rounded-3xl p-5 my-3.5 md:my-0 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
       <div>
         <div className="text-xs font-extrabold text-white/80 tracking-[0.08em] mb-1.5">คาร์บอนเครดิต สะสม</div>
         <div className="text-5xl md:text-3xl font-extrabold text-white leading-none">{credit.toFixed(1)}</div>

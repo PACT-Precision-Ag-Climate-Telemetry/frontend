@@ -12,7 +12,7 @@ export default function AwdCard({ awd, thresholds, statusColor, statusBg, status
   const markerAwdPct = Math.max(0, Math.min(100, ((rangeMax - awd_target) / rangeSpan) * 100))
 
   return (
-    <div className="rounded-3xl p-5 mb-2.5 md:mb-0 h-full flex flex-col justify-between" style={{ background: statusBg, border: `2px solid ${statusBorder}`, boxShadow: `0 4px 20px ${statusBorder}20` }}>
+    <div className="rounded-3xl p-5 mb-2.5 md:mb-0" style={{ background: statusBg, border: `2px solid ${statusBorder}`, boxShadow: `0 4px 20px ${statusBorder}20` }}>
       <div className="flex justify-between items-start mb-3.5">
         <div>
           <div className="text-xs font-extrabold tracking-[0.06em] mb-1" style={{ color: statusColor }}>ระดับน้ำ AWD</div>

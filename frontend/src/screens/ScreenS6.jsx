@@ -184,7 +184,13 @@ export default function ScreenS6({ showToast }) {
               ))}
             </div>
           )}
-          <div className="md:grid md:grid-cols-3 md:gap-3 md:items-stretch">
+          {/* items-start, not items-stretch. The right-hand column stacks three cards and is
+              naturally ~375px; stretching made the other two match it, which on a plot with
+              little data left 157px of empty green inside the credit card and a matching void
+              inside the AWD one — 42% of each card was nothing. A ragged bottom edge is the
+              cheaper cost: the eye reads three cards of honest length faster than it reads two
+              stretched ones and wonders what is missing from them. */}
+          <div className="md:grid md:grid-cols-3 md:gap-3 md:items-start">
             <CreditCard
               credit={d.totalCreditTco2e}
               potential={d.potentialCreditTco2e}
@@ -196,7 +202,7 @@ export default function ScreenS6({ showToast }) {
               <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5 md:hidden">SENSOR</div>
               <AwdCard awd={awdForCard} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusBorder} />
             </div>
-            <div className="flex flex-col gap-2.5 h-full">
+            <div className="flex flex-col gap-2.5">
               <AdvisoryCard advisory={d.advisory} />
               <ForecastCard forecast={d.forecast} />
               {/* Directly under the forecast it corrects — logging a pump only matters because
