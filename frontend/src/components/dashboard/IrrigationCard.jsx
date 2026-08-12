@@ -39,11 +39,20 @@ export default function IrrigationCard({ advisory, forecast }) {
     <div className="rounded-3xl p-5 mb-2.5 md:mb-0 h-full flex flex-col" style={{ background: bg, border: `2px solid ${color}`, boxShadow: `0 4px 20px ${color}20` }}>
       <div className="text-xs font-extrabold tracking-[0.06em] mb-2" style={{ color }}>คำแนะนำการให้น้ำ</div>
 
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="inline-block rounded-2xl px-4 py-1.5" style={{ backgroundColor: color }}>
+      {/* One sentence, not two labels. The badge and the reason sat side by side as equals and
+          read as two unrelated fragments — "ควรเตรียมให้น้ำ" then "ใกล้ถึงเกณฑ์ AWD แล้ว", with
+          nothing saying the second is why the first. "เพราะ" is five characters and it makes the
+          pair a clause.
+          The connector lives here rather than in the reasonText strings so those stay reusable —
+          they are also read on their own by nothing yet, but baking a conjunction into a data
+          field would decide that for every future caller. Every advisory reason is a cause, which
+          is what makes one connector work for all nine; a reasonText that is not a cause would
+          need its own treatment. */}
+      <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5">
+        <div className="rounded-2xl px-4 py-1.5" style={{ backgroundColor: color }}>
           <div className="text-sm font-extrabold text-white">{label}</div>
         </div>
-        <div className="text-sm text-on-surface leading-relaxed flex-1 min-w-[45%]">{advisory.reasonText}</div>
+        <div className="text-sm text-on-surface leading-relaxed">เพราะ{advisory.reasonText}</div>
       </div>
 
       <Forecast forecast={forecast} advisoryReason={advisory.reasonText} color={color} />

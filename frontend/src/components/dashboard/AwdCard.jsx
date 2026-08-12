@@ -4,13 +4,17 @@ import { STATUS_COLOR_MAP, WATER, WATER_STRONG } from './statusColors.js'
 // right, and the whole product is about getting the level into the rightmost band and keeping it
 // there — a farmer should be able to see which band they are in without decoding two 2px ticks.
 //
-// `fill` tints the band (a graphical object) and `ink` writes its name (text, which has to clear
-// 4.5:1 against whichever of the five status tints the card is wearing). They differ only for
-// water, whose band colour measured 2.61:1 as a label on the yellow tint — the exact case
-// WATER_STRONG exists for.
+// `fill` tints the band (a graphical object) and `ink` writes its name (text). The three inks are
+// fixed but the card's background is whichever of five status tints applies, so each ink has to
+// clear 4.5:1 against all five — fifteen combinations, and a check run on one status colour only
+// ever exercises three of them. Two needed their own ink:
+//   water   #0ea5e9 measured 2.61:1 as a label — WATER_STRONG exists for exactly this
+//   drying  #a16207 measured 4.49:1 on the ORANGE tint, which is the status this card wears
+//           whenever the level is above the soil surface. #8a5306 clears every tint at 5.7:1+.
+const DRYING_INK = '#8a5306'
 const ZONES = [
   { key: 'flooded', label: 'น้ำขัง', fill: WATER, ink: WATER_STRONG },
-  { key: 'drying', label: 'กำลังแห้ง', fill: STATUS_COLOR_MAP.yellow, ink: STATUS_COLOR_MAP.yellow },
+  { key: 'drying', label: 'กำลังแห้ง', fill: STATUS_COLOR_MAP.yellow, ink: DRYING_INK },
   { key: 'awd', label: 'โซน AWD', fill: STATUS_COLOR_MAP.green, ink: STATUS_COLOR_MAP.green },
 ]
 
