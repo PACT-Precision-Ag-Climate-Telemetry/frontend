@@ -4,8 +4,10 @@ const RISE_THRESHOLD_CM = 2.0
 const SOIL_RISE_THRESHOLD_PCT = 5.0
 const HEAVY_RAIN_MM = 10.0
 const DRY_RAIN_MM = 1.0
-const DISCLAIMER =
-  'ข้อมูลภูมิอากาศจากภายนอก (Open-Meteo) ใช้เพื่อการวิเคราะห์แนวโน้มเท่านั้น ไม่ใช่ค่าที่ใช้คำนวณคาร์บอนเครดิต'
+// Source and exclusion, nothing else. Both facts are load-bearing — the source because this data
+// did not come from the farmer's own device, the exclusion because Standing Rule 1 requires it —
+// but "ใช้เพื่อการวิเคราะห์แนวโน้มเท่านั้น" restated the exclusion a second time.
+const DISCLAIMER = 'Open-Meteo · ไม่ใช้คำนวณเครดิต'
 
 function fmt(n) {
   return Number(n.toFixed(1))

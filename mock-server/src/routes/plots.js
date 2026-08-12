@@ -187,7 +187,11 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
   const phase = waterLevelCm <= thresholds.awdTarget ? 'drying' : 'wetting'
   const statusColor = waterLevelCm <= thresholds.awdTarget ? 'green'
     : waterLevelCm <= thresholds.soilSurface ? 'yellow' : 'orange'
-  const statusLabel = phase === 'drying' ? 'อยู่ในโซน AWD' : 'กำลังแห้ง รอถึงเกณฑ์ AWD'
+  // Two words, not five. This renders as a pill directly above a scale that names เกณฑ์ AWD and
+  // beside a "อีก N ซม." readout, so "รอถึงเกณฑ์ AWD" was restating what the farmer was already
+  // looking at. "โซน AWD" is also the name the scale's rightmost band uses, so the pill and the
+  // band now agree word for word.
+  const statusLabel = phase === 'drying' ? 'โซน AWD' : 'กำลังแห้ง'
   const advisory = await computeAdvisory({ plot, device, thresholds })
 
   // "7 วัน" means one point per calendar day, not the 7 most recent raw readings — with

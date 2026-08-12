@@ -6,8 +6,10 @@ const MIN_PHASE_DAYS = 3
 const MIN_R_SQUARED = 0.7
 const MM_PER_CM = 10
 
-const DISCLAIMER =
-  'ผลพยากรณ์เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่ค่าที่ใช้คำนวณคาร์บอนเครดิต'
+// Trimmed to the only clause that has to survive: Standing Rule 1 requires anything that is not
+// the water-management category to stay visibly separated from the credit figure. "เป็นข้อมูล
+// ประกอบการตัดสินใจ" was preamble — a farmer reading a forecast already knows it is a forecast.
+const DISCLAIMER = 'ไม่ใช้คำนวณเครดิต'
 
 const round1 = (n) => Number(n.toFixed(1))
 const round2 = (n) => Number(n.toFixed(2))
