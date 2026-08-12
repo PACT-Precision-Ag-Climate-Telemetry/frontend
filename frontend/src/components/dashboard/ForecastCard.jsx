@@ -23,54 +23,56 @@ export default function ForecastCard({ forecast }) {
   const horizon = forecast.horizonDays
 
   // Both boxes answer the SAME question — how many days until the level reaches a threshold —
-  // under two different rain assumptions. So they get parallel wording: a conditional label, a
-  // duration, and the threshold being counted to. An earlier version labelled them "ถ้าฝนไม่ตก"
-  // and "รวมพยากรณ์ฝน" and put the drainage rate in the second box's third slot, so one box
-  // explained what its number meant and the other showed an unrelated statistic there.
-  const days = (n) => (n > horizon ? `เกิน ${horizon} วัน` : `${Number(n).toFixed(1)} วัน`)
+  // under two different rain assumptions. That shared question used to be printed inside each box
+  // ("จะถึงเกณฑ์ AWD", twice), so it now sits once as the card's subtitle and the boxes carry only
+  // what differs between them: the rain assumption and the answer.
+  const days = (n) => (n > horizon ? `>${horizon} วัน` : `${Number(n).toFixed(1)} วัน`)
+
+  const target = isDrying ? 'ถึงเกณฑ์ AWD' : 'ถึงเกณฑ์น้ำท่วม'
 
   const left = isDrying
-    ? { value: forecast.daysToAwdNoRain == null ? '—' : days(forecast.daysToAwdNoRain), sub: 'จะถึงเกณฑ์ AWD' }
-    : { value: 'ไม่มีความเสี่ยงขาดน้ำ', sub: 'ระดับน้ำกำลังเพิ่มขึ้น' }
+    ? { value: forecast.daysToAwdNoRain == null ? '—' : days(forecast.daysToAwdNoRain) }
+    : { value: 'ไม่เสี่ยงขาดน้ำ' }
 
   let right
   if (forecast.projected.length === 0) {
-    right = { value: 'ไม่มีข้อมูล', sub: 'ดึงพยากรณ์อากาศไม่สำเร็จ' }
+    right = { value: '—', sub: 'ดึงพยากรณ์ไม่สำเร็จ' }
   } else if (isDrying) {
     const d = forecast.daysToAwdWithRain
-    right = { value: d == null ? `เกิน ${horizon} วัน` : days(d), sub: 'จะถึงเกณฑ์ AWD' }
+    right = { value: d == null ? `>${horizon} วัน` : days(d) }
   } else {
     const d = forecast.daysToFloodWithRain
-    right = { value: d == null ? `เกิน ${horizon} วัน` : days(d), sub: 'จะถึงเกณฑ์น้ำท่วม' }
+    right = { value: d == null ? `>${horizon} วัน` : days(d) }
   }
 
   // drainRateCmPerDay is negative while drying and positive while flooding (see the phase comment
-  // in forecast.js). It is the basis of both figures above, so it belongs under them as shared
-  // supporting detail rather than inside one of the two boxes. Written as a sentence: "อัตราลด"
-  // beside a rising level would contradict itself, and the bare noun read as jargon.
-  const rateSentence = isDrying
-    ? `ระดับน้ำกำลังลดลง ${Math.abs(forecast.drainRateCmPerDay).toFixed(2)} ซม./วัน`
-    : `ระดับน้ำกำลังเพิ่มขึ้น ${Math.abs(forecast.drainRateCmPerDay).toFixed(2)} ซม./วัน`
+  // in forecast.js). The arrow carries the direction that "ระดับน้ำกำลังลดลง/เพิ่มขึ้น" used to
+  // spell out — the same ↑/↓/→ vocabulary ClimateInsightCard already uses for its trends.
+  const rate = `${isDrying ? '↓' : '↑'} ${Math.abs(forecast.drainRateCmPerDay).toFixed(2)} ซม./วัน`
 
   return (
     <div className="bg-white rounded-3xl p-5 mb-2.5 md:mb-0" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
-      <div className="text-xs font-extrabold text-primary tracking-[0.06em] mb-2.5">พยากรณ์ระดับน้ำ</div>
+      <div className="flex items-baseline justify-between gap-2 mb-2.5">
+        <div className="text-xs font-extrabold text-primary tracking-[0.06em]">พยากรณ์ระดับน้ำ</div>
+        <div className="text-2xs text-on-surf-var">{target}</div>
+      </div>
 
       <div className="flex gap-2.5">
-        <div className="flex-1 rounded-2xl p-3" style={{ background: `${noRainColor}14`, borderLeft: `3px solid ${noRainColor}` }}>
-          <div className="text-2xs font-bold text-on-surf-var mb-1">ถ้าฝนไม่ตก</div>
+        <div className="flex-1 rounded-2xl p-3" style={{ background: `${noRainColor}0d`, borderLeft: `3px solid ${noRainColor}` }}>
+          <div className="text-2xs font-bold text-on-surf-var mb-1">ไม่มีฝน</div>
           <div className="text-lg font-extrabold leading-tight" style={{ color: noRainColor }}>{left.value}</div>
-          <div className="text-2xs text-on-surf-var mt-0.5">{left.sub}</div>
         </div>
-        <div className="flex-1 rounded-2xl p-3" style={{ background: `${withRainColor}14`, borderLeft: `3px solid ${withRainColor}` }}>
-          <div className="text-2xs font-bold text-on-surf-var mb-1">ถ้าฝนตกตามพยากรณ์</div>
+        <div className="flex-1 rounded-2xl p-3" style={{ background: `${withRainColor}0d`, borderLeft: `3px solid ${withRainColor}` }}>
+          <div className="text-2xs font-bold text-on-surf-var mb-1">มีฝน</div>
           <div className="text-lg font-extrabold leading-tight" style={{ color: withRainColor }}>{right.value}</div>
-          <div className="text-2xs text-on-surf-var mt-0.5">{right.sub}</div>
+          {right.sub && <div className="text-2xs text-on-surf-var mt-0.5">{right.sub}</div>}
         </div>
       </div>
 
-      <div className="text-2xs text-on-surf-var mt-2.5">{rateSentence}</div>
-      <div className="text-2xs text-on-surf-var mt-1 leading-tight">{forecast.disclaimer}</div>
+      <div className="flex items-baseline justify-between gap-2 mt-2.5">
+        <div className="text-2xs font-bold text-on-surf-var">{rate}</div>
+        <div className="text-2xs text-on-surf-var">{forecast.disclaimer}</div>
+      </div>
     </div>
   )
 }

@@ -248,7 +248,10 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       potentialSeasonDays: DEFAULT_SEASON_DAYS,
       creditCalculationBasis: 'awd_water_category',
       creditIsInternalApproximation: true,
-      creditDisclaimer: 'ตัวเลขนี้เป็นค่าประมาณภายในจากข้อมูล AWD ที่ตรวจพบจริง ยังไม่ใช่ตัวเลขเครดิตที่ยื่นต่อ TGO อย่างเป็นทางการ',
+      // The two facts a farmer must not lose: this is an estimate, and it is not the number that
+      // goes to TGO. "ภายในจากข้อมูล AWD ที่ตรวจพบจริง" was provenance the card cannot act on —
+      // it belongs in the methodology documents, which is where it already is.
+      creditDisclaimer: 'ค่าประมาณ · ยังไม่ใช่ตัวเลขที่ยื่น TGO',
       awd: {
         currentPhase: phase,
         waterLevelCm: Number(waterLevelCm.toFixed(1)),

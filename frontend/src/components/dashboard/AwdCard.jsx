@@ -56,9 +56,11 @@ export default function AwdCard({ awd, thresholds, statusColor, statusBg, status
               <div className="text-4xl md:text-5xl font-extrabold text-primary leading-none">{wl.toFixed(1)}</div>
               <div className="text-md font-bold text-on-surf-var">ซม.</div>
             </div>
+            {/* "ถึงเกณฑ์ AWD" dropped from this line: the scale below labels that boundary by
+                name, directly under the tick it marks. */}
             {awd.distance_to_awd_threshold_cm != null && (
               <div className="text-2xs text-on-surf-var mt-1">
-                อีก {awd.distance_to_awd_threshold_cm.toFixed(1)} ซม. ถึงเกณฑ์ AWD
+                อีก {awd.distance_to_awd_threshold_cm.toFixed(1)} ซม.
               </div>
             )}
           </div>

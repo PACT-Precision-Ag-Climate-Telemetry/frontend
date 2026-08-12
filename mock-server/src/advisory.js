@@ -13,6 +13,13 @@ function fmt(n) {
 // Implements docs/update_enpoints_tor.md #1's 6-step decision table, checked top-to-bottom —
 // first match wins. Debounces on the last 2 readings (same pattern as awdCycles.js's cycle
 // open/close detection) so a single noisy reading can't flip the recommendation.
+//
+// reasonText says only what the card's action badge and the AWD card do NOT already say. It used
+// to restate both — "ระดับน้ำใกล้ถึงเกณฑ์ AWD แล้ว (-13 ซม. ห่างจากเกณฑ์อีก 2 ซม.) เตรียมเปิด
+// น้ำได้" printed the level and the gap that the AWD card shows directly alongside, then repeated
+// the badge's own recommendation. Every number that left is still in variablesUsed, one tap away
+// behind "ดูเหตุผล". Battery is the exception: that percentage appears nowhere else on the
+// dashboard, so it stays in the line.
 export async function computeAdvisory({ plot, device, thresholds }) {
   if (!device || !plot.deviceId) {
     return {
@@ -49,7 +56,7 @@ export async function computeAdvisory({ plot, device, thresholds }) {
   if (recent.length < 2) {
     return {
       action: 'check_data_or_device',
-      reasonText: 'มีข้อมูลระดับน้ำน้อยเกินไปที่จะยืนยันแนวโน้ม (ต้องมีอย่างน้อย 2 ค่า)',
+      reasonText: 'ข้อมูลระดับน้ำน้อยเกินไป',
       variablesUsed: [],
       insufficientData: true,
     }
@@ -71,7 +78,7 @@ export async function computeAdvisory({ plot, device, thresholds }) {
   if (wl > thresholds.floodMax) {
     return {
       action: 'watch_overflow',
-      reasonText: `ระดับน้ำสูงกว่าเกณฑ์ท่วมขัง (${fmt(wl)} ซม.) เฝ้าระวังน้ำท่วมแปลง`,
+      reasonText: 'สูงกว่าเกณฑ์ท่วมขัง',
       variablesUsed: [
         { label: 'ระดับน้ำปัจจุบัน', value: `${fmt(wl)} ซม.` },
         { label: 'เกณฑ์น้ำท่วมขัง', value: `${fmt(thresholds.floodMax)} ซม.` },
@@ -85,7 +92,7 @@ export async function computeAdvisory({ plot, device, thresholds }) {
   if (wl <= thresholds.awdTarget && prevWl <= thresholds.awdTarget) {
     return {
       action: 'irrigate_now',
-      reasonText: `ระดับน้ำถึงเกณฑ์ AWD แล้ว (${fmt(wl)} ซม.) ควรให้น้ำเข้าแปลง`,
+      reasonText: 'ถึงเกณฑ์ AWD แล้ว',
       variablesUsed: [
         { label: 'ระดับน้ำปัจจุบัน', value: `${fmt(wl)} ซม.` },
         { label: 'เกณฑ์ AWD', value: `${fmt(thresholds.awdTarget)} ซม.` },
@@ -107,7 +114,7 @@ export async function computeAdvisory({ plot, device, thresholds }) {
     if (recentlyWasDry) {
       return {
         action: 'should_stop',
-        reasonText: `ระดับน้ำกลับขึ้นถึงผิวดินแล้ว (${fmt(wl)} ซม.) ควรหยุดให้น้ำ`,
+        reasonText: 'น้ำกลับถึงผิวดินแล้ว',
         variablesUsed: [
           { label: 'ระดับน้ำปัจจุบัน', value: `${fmt(wl)} ซม.` },
           { label: 'ผิวดิน', value: `${fmt(thresholds.soilSurface)} ซม.` },
@@ -121,7 +128,7 @@ export async function computeAdvisory({ plot, device, thresholds }) {
   if (wl > thresholds.awdTarget && wl <= thresholds.awdTarget + thresholds.prepareBufferCm) {
     return {
       action: 'prepare',
-      reasonText: `ระดับน้ำใกล้ถึงเกณฑ์ AWD แล้ว (${fmt(wl)} ซม. ห่างจากเกณฑ์อีก ${fmt(wl - thresholds.awdTarget)} ซม.) เตรียมเปิดน้ำได้`,
+      reasonText: 'ใกล้ถึงเกณฑ์ AWD แล้ว',
       variablesUsed: [
         { label: 'ระดับน้ำปัจจุบัน', value: `${fmt(wl)} ซม.` },
         { label: 'เกณฑ์ AWD', value: `${fmt(thresholds.awdTarget)} ซม.` },
@@ -134,7 +141,7 @@ export async function computeAdvisory({ plot, device, thresholds }) {
   // Step 6: comfortably within the normal wet zone.
   return {
     action: 'not_yet_needed',
-    reasonText: `ระดับน้ำอยู่ในเกณฑ์ปกติ (${fmt(wl)} ซม.) ยังไม่ต้องให้น้ำเพิ่ม`,
+    reasonText: 'ระดับน้ำปกติ',
     variablesUsed: [{ label: 'ระดับน้ำปัจจุบัน', value: `${fmt(wl)} ซม.` }],
     insufficientData: false,
   }

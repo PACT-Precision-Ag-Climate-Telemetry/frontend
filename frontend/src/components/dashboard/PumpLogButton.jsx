@@ -40,7 +40,8 @@ export default function PumpLogButton({ plotId, loggedToday, detectedRise, onLog
 
   return (
     <div className="bg-white rounded-3xl p-5 mb-2.5 md:mb-0" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
-      <div className="text-xs font-extrabold text-primary tracking-[0.06em] mb-2.5">บันทึกการสูบน้ำ</div>
+      {/* No heading. The button says "วันนี้สูบน้ำ" one line below, so "บันทึกการสูบน้ำ" above it
+          was the same words twice. */}
 
       {/* Stated as something that already happened, not as a question. The forecast above has
           been corrected either way, so this is telling the farmer why the number changed rather
@@ -48,9 +49,12 @@ export default function PumpLogButton({ plotId, loggedToday, detectedRise, onLog
           into their record — which is what the T-VER water-management log needs. */}
       {detectedRise?.date && !done && (
         <div className="rounded-2xl p-3 mb-2.5" style={{ background: `${WATER}14`, borderLeft: `3px solid ${WATER}` }}>
+          {/* The one sentence on the dashboard that stays a sentence. It reports something the
+              farmer did not tell the system and cannot see anywhere else — a rise the rain does
+              not account for — and then asks them to confirm it. Both numbers have to be in it
+              for the claim to be checkable against their own memory of that day. */}
           <div className="text-sm text-on-surface leading-relaxed">
-            วันที่ {thaiDate(detectedRise.date)} ระดับน้ำเพิ่มขึ้น {detectedRise.riseCm} ซม.
-            ซึ่งฝน {detectedRise.rainMm} มม. อธิบายไม่ได้ ระบบจึงเริ่มคำนวณอัตราน้ำลดใหม่ตั้งแต่วันนั้น
+            {thaiDate(detectedRise.date)} น้ำขึ้น {detectedRise.riseCm} ซม. แต่ฝนตกแค่ {detectedRise.rainMm} มม.
           </div>
           <button
             type="button"
@@ -67,12 +71,7 @@ export default function PumpLogButton({ plotId, loggedToday, detectedRise, onLog
       {done ? (
         <div className="flex items-start gap-2.5">
           <span className="text-md leading-none" style={{ color: STATUS_COLOR_MAP.green }}>✓</span>
-          <div>
-            <div className="text-sm font-semibold text-on-surface">บันทึกแล้ววันนี้</div>
-            <div className="text-2xs text-on-surf-var mt-0.5 leading-tight">
-              ระบบจะเริ่มคำนวณอัตราน้ำลดใหม่จากวันนี้
-            </div>
-          </div>
+          <div className="text-sm font-semibold text-on-surface">บันทึกแล้ววันนี้</div>
         </div>
       ) : (
         <>
@@ -85,8 +84,11 @@ export default function PumpLogButton({ plotId, loggedToday, detectedRise, onLog
           >
             {saving ? 'กำลังบันทึก…' : 'วันนี้สูบน้ำ'}
           </button>
+          {/* "เพื่อให้ระบบคำนวณอัตราน้ำลดใหม่" dropped — that is what the app does with the tap,
+              not something the farmer decides based on. What they need is when to tap and that it
+              costs them nothing to. */}
           <div className="text-2xs text-on-surf-var mt-2 leading-tight">
-            กดเมื่อสูบน้ำเข้าหรือออกจากแปลง เพื่อให้ระบบคำนวณอัตราน้ำลดใหม่ ไม่ต้องกรอกปริมาณ
+            สูบน้ำเข้า/ออก · ไม่ต้องกรอกปริมาณ
           </div>
         </>
       )}

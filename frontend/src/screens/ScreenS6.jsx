@@ -262,11 +262,11 @@ export default function ScreenS6({ showToast }) {
                 className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5 md:hidden"
                 style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
               >
-                <span>เซนเซอร์เสริม (CH₄ · CO₂ · ความชื้น)</span>
+                <span>เซนเซอร์เสริม</span>
                 <span className="text-on-surf-var">{sensorExpanded ? '▲' : '▼'}</span>
               </button>
               <div className={sensorExpanded ? '' : 'hidden md:block'}>
-                <div className="hidden md:block text-xs font-extrabold text-primary tracking-[0.06em] mb-2">เซนเซอร์เสริม (CH₄ · CO₂ · ความชื้น)</div>
+                <div className="hidden md:block text-xs font-extrabold text-primary tracking-[0.06em] mb-2">เซนเซอร์เสริม</div>
                 <SensorGrid gas={gasForGrid} soil={soilForGrid} />
               </div>
             </div>
@@ -313,7 +313,7 @@ export default function ScreenS6({ showToast }) {
 
           {lastRefresh && (
             <div className="flex items-center justify-center gap-2 mt-2">
-              <span className="text-2xs text-on-surf-var opacity-50">อัปเดตล่าสุด: {lastRefresh.toLocaleTimeString('th')}</span>
+              <span className="text-2xs text-on-surf-var opacity-50">{lastRefresh.toLocaleTimeString("th")}</span>
               <button onClick={handleManualRefresh} disabled={refreshing} className="text-2xs font-bold text-primary min-h-[44px] px-4 py-1 rounded-2xl bg-primary-light disabled:opacity-50">{refreshing ? '...' : '↻ รีเฟรช'}</button>
             </div>
           )}

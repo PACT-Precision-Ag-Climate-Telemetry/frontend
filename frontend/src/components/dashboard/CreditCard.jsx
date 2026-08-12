@@ -29,16 +29,17 @@ export default function CreditCard({ credit, potential, potentialSeasonDays, are
             <div className="h-2 rounded-full bg-white/15 overflow-hidden">
               <div className="h-full rounded-full bg-sec-cont transition-all duration-500" style={{ width: `${pct}%` }} />
             </div>
+            {/* "เป้าหมาย" is doing the work a whole sentence used to do. The previous copy read
+                "ถ้าทำ AWD ครบทั้งฤดู (120 วัน) แปลงนี้จะได้ประมาณ … " followed by "เป็นเป้าหมาย
+                ไม่ใช่ยอดที่ได้แล้ว" — twenty words to say a number is a target, when the word
+                target says it. The projection is still labelled as one, which is what matters:
+                it rests on a nominal season length that is still a placeholder for the
+                methodology's real L_s (see docs/REFERENCES.md) and must never read as owed. */}
             <div className="text-2xs text-white/85 mt-2 leading-snug">
-              ถ้าทำ AWD ครบทั้งฤดู ({potentialSeasonDays} วัน) แปลงนี้จะได้ประมาณ{' '}
-              <span className="font-extrabold text-sec-cont">{potential.toFixed(1)} tCO₂e</span>
-              {' '}({(potential * BAHT_PER_TCO2E).toLocaleString()} บาท)
+              เป้าหมายทั้งฤดู {potentialSeasonDays} วัน
             </div>
-            {/* Named as a projection in the same breath as the number, not in a footnote below it.
-                It rests on a nominal season length that is still a placeholder for the
-                methodology's real L_s — see docs/REFERENCES.md. */}
-            <div className="text-2xs text-white/70 mt-1 leading-snug">
-              เป็นเป้าหมาย ไม่ใช่ยอดที่ได้แล้ว
+            <div className="text-sm font-extrabold text-sec-cont leading-snug">
+              {potential.toFixed(1)} tCO₂e · {(potential * BAHT_PER_TCO2E).toLocaleString()} บาท
             </div>
           </div>
         )}
