@@ -8,14 +8,13 @@ import DeviceMap from '../components/DeviceMap.jsx'
 import AppShell from '../components/layout/AppShell.jsx'
 import { STATUS_COLOR_MAP, STATUS_BG_MAP, WATER } from '../components/dashboard/statusColors.js'
 import CreditCard from '../components/dashboard/CreditCard.jsx'
-import AdvisoryCard from '../components/dashboard/AdvisoryCard.jsx'
+import IrrigationCard from '../components/dashboard/IrrigationCard.jsx'
 import AwdCard from '../components/dashboard/AwdCard.jsx'
 import SensorGrid from '../components/dashboard/SensorGrid.jsx'
 import ChartSection from '../components/dashboard/ChartSection.jsx'
 import AwdCycleHistory from '../components/dashboard/AwdCycleHistory.jsx'
 import AlertsList from '../components/dashboard/AlertsList.jsx'
 import ClimateInsightCard from '../components/dashboard/ClimateInsightCard.jsx'
-import ForecastCard from '../components/dashboard/ForecastCard.jsx'
 import PumpLogButton from '../components/dashboard/PumpLogButton.jsx'
 
 const NAV_ITEMS = (navigate) => [
@@ -216,11 +215,13 @@ export default function ScreenS6({ showToast }) {
             </div>
           </div>
 
-          {/* Mobile keeps these stacked in the same order — gap-2.5 vertically there, three
-              columns from md up. */}
+          {/* Two cards over three columns: the irrigation card carries a badge, a reason and two
+              forecast boxes side by side, so it takes the width; the pump log is one button and
+              a caption. Mobile keeps them stacked in the same order. */}
           <div className="flex flex-col gap-2.5 md:grid md:grid-cols-3 md:gap-3 md:items-start md:mt-3">
-            <AdvisoryCard advisory={d.advisory} />
-            <ForecastCard forecast={d.forecast} />
+            <div className="md:col-span-2">
+              <IrrigationCard advisory={d.advisory} forecast={d.forecast} />
+            </div>
             {/* Kept next to the forecast it corrects — logging a pump only matters because the
                 projection beside it assumes nobody moved the water. */}
             <PumpLogButton
