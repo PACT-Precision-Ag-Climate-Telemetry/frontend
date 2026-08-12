@@ -6,7 +6,7 @@ import { computeSeasonProject, computeSeasonPotential } from '../seasonCredit.js
 import { getThresholds } from '../thresholds.js'
 import { computeAdvisory } from '../advisory.js'
 import { computeClimateAnalysis } from '../climate.js'
-import { computeForecast } from '../forecast.js'
+import { computeForecast, undoablePumpId } from '../forecast.js'
 
 const router = Router()
 
@@ -269,6 +269,12 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
         lastPumpAt: lastPump?.occurredAt ?? null,
         // Compared on the device's own calendar day, matching how chartDays buckets readings.
         loggedToday: lastPump ? lastPump.occurredAt.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) : false,
+        // The id the UI offers to undo, present only while undoing would still change something.
+        // Outside the chart window the event no longer trims any day the fit uses, so there is
+        // nothing left to take back and offering it would imply otherwise. Deliberately not a
+        // countdown: an undo that expires while the farmer walks back from the field is an undo
+        // for the wrong person.
+        undoablePumpId: undoablePumpId(lastPump),
       },
       gas: {
         co2Ppm: latest?.carbonDioxideLevel ?? null,
@@ -309,6 +315,21 @@ router.post('/:plotId/pump-events', requireSession, async (req, res) => {
     data: { plotId: plot.id, ...(occurredAt ? { occurredAt } : {}) },
   })
   res.status(201).json({ data: { id: event.id, occurredAt: event.occurredAt } })
+})
+
+// Undo. A mis-tap on the log button is not a cosmetic mistake: computeForecast drops every chart
+// day before the pump, so a phantom event leaves fewer than MIN_PHASE_DAYS and the forecast goes
+// dark for three days with no way back. The button existed for months with no delete beside it.
+//
+// Scoped by plotId as well as id so an event id from another plot cannot be deleted through this
+// plot's URL, and returns 404 rather than 204 when the pair does not match — a silent success on
+// a non-existent event would let the UI report an undo that never happened.
+router.delete('/:plotId/pump-events/:eventId', requireSession, async (req, res) => {
+  const { count } = await prisma.pumpEvent.deleteMany({
+    where: { id: req.params.eventId, plotId: req.params.plotId },
+  })
+  if (count === 0) return res.status(404).json({ message: 'ไม่พบรายการสูบน้ำนี้' })
+  res.status(204).end()
 })
 
 router.get('/:plotId/awd-cycles', requireSession, async (req, res) => {

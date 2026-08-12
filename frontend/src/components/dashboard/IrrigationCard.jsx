@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { STATUS_COLOR_MAP, STATUS_BG_MAP } from './statusColors.js'
+import { STATUS_COLOR_MAP, STATUS_BG_MAP, WATER, WATER_STRONG } from './statusColors.js'
+import { logPumpEvent, deletePumpEvent } from '../../api/client.js'
 
 // The advice and the forecast were two cards answering one question between them: the advice says
 // what to do about the water, the forecast says how long before you have to. Split apart, they
@@ -26,7 +27,14 @@ const ADVISORY_COLOR_KEY = {
   check_data_or_device: 'gray',
 }
 
-export default function IrrigationCard({ advisory, forecast }) {
+// The pump log is loudest exactly when the system has just told the farmer to move water, or when
+// it thinks they already did. Everywhere else it is a quiet link. The action is used perhaps five
+// times in a 120-day season, so a control that shouted on all of the other 115 days would be
+// training people to ignore it — and it is destructive (see PumpLog), so an easy mis-tap costs
+// more than a hard-to-find button does.
+const PUMP_PROMINENT_ACTIONS = ['irrigate_now', 'should_stop']
+
+export default function IrrigationCard({ advisory, forecast, plotId, pump, onPumpChange }) {
   const [expanded, setExpanded] = useState(false)
   if (!advisory) return null
 
@@ -55,7 +63,24 @@ export default function IrrigationCard({ advisory, forecast }) {
         <div className="text-sm text-on-surface leading-relaxed">เพราะ{advisory.reasonText}</div>
       </div>
 
-      <Forecast forecast={forecast} advisoryReason={advisory.reasonText} color={color} />
+      {/* Forecast and pump log side by side from md up: the projection assumes nobody moved the
+          water, and the control that corrects that assumption is the thing next to it. Stacked on
+          mobile, forecast first — the farmer reads before they act. */}
+      <div className="md:flex md:gap-4 md:items-start">
+        <div className="md:flex-1 md:min-w-0">
+          <Forecast forecast={forecast} advisoryReason={advisory.reasonText} color={color} />
+        </div>
+        <div className="md:w-64 md:shrink-0 md:border-l md:pl-4" style={{ borderColor: `${color}30` }}>
+          <PumpLog
+            plotId={plotId}
+            pump={pump}
+            detectedRise={forecast?.detectedRise}
+            prominent={PUMP_PROMINENT_ACTIONS.includes(advisory.action) || !!forecast?.detectedRise}
+            color={color}
+            onChange={onPumpChange}
+          />
+        </div>
+      </div>
 
       {advisory.variablesUsed?.length > 0 && (
         <div className="mt-auto">
@@ -147,6 +172,115 @@ function Forecast({ forecast, advisoryReason, color }) {
         <div className="text-2xs font-bold text-on-surf-var">{rate}</div>
         <div className="text-2xs text-on-surf-var">{forecast.disclaimer}</div>
       </div>
+    </div>
+  )
+}
+
+const thaiDate = (iso) => {
+  const [, m, d] = iso.split('-')
+  return `${d}/${m}`
+}
+
+// Logging a pump is the one destructive thing a farmer can do from this screen: computeForecast
+// drops every chart day before the event, which routinely leaves fewer than the three days the fit
+// needs, and the forecast goes dark until enough new readings accumulate. It shipped for months
+// with no way to take it back. The undo is what makes the button safe to put somewhere reachable —
+// the backend offers it for as long as the event is still inside the window the fit reads, and
+// deliberately not on a countdown, because an undo that expires while the farmer walks back from
+// the field is an undo for the wrong person.
+function PumpLog({ plotId, pump, detectedRise, prominent, color, onChange }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  // Held locally so the control answers the tap immediately, without waiting for the poll that
+  // follows. `null` means "no local opinion — use the server's".
+  const [optimisticLogged, setOptimisticLogged] = useState(null)
+
+  const logged = optimisticLogged ?? pump?.loggedToday ?? false
+  const undoId = pump?.undoablePumpId ?? null
+
+  const run = async (fn, optimistic) => {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      await fn()
+      setOptimisticLogged(optimistic)
+      onChange?.()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-3 pt-3 md:mt-0 md:pt-0 border-t md:border-t-0" style={{ borderColor: `${color}30` }}>
+      {/* Stated as something that already happened, not as a question. The forecast has been
+          corrected either way, so this explains why the number moved rather than demanding an
+          answer before it can work. Confirming turns the system's guess into the farmer's own
+          record, which is what the T-VER water-management log needs. */}
+      {detectedRise?.date && !logged && (
+        <div className="rounded-2xl p-3 mb-2.5" style={{ background: `${WATER}14`, borderLeft: `3px solid ${WATER}` }}>
+          <div className="text-sm text-on-surface leading-relaxed">
+            {thaiDate(detectedRise.date)} น้ำขึ้น {detectedRise.riseCm} ซม. แต่ฝนตกแค่ {detectedRise.rainMm} มม.
+          </div>
+          <button
+            type="button"
+            onClick={() => run(() => logPumpEvent(plotId, detectedRise.date), false)}
+            disabled={busy}
+            className="text-2xs font-bold mt-2 min-h-[44px] underline disabled:opacity-60 bg-transparent border-none px-0 py-2"
+            style={{ color: WATER_STRONG }}
+          >
+            ยืนยันว่าสูบน้ำวันนั้น
+          </button>
+        </div>
+      )}
+
+      {logged ? (
+        <div className="flex items-center flex-wrap gap-x-2">
+          <span className="text-sm font-semibold text-on-surface">
+            <span style={{ color: STATUS_COLOR_MAP.green }}>✓</span> บันทึกแล้ววันนี้
+          </span>
+          {undoId && (
+            <button
+              type="button"
+              onClick={() => run(() => deletePumpEvent(plotId, undoId), false)}
+              disabled={busy}
+              className="text-2xs font-bold min-h-[44px] underline disabled:opacity-60 bg-transparent border-none px-0 py-2"
+              style={{ color: WATER_STRONG }}
+            >
+              {busy ? 'กำลังยกเลิก…' : 'ยกเลิก'}
+            </button>
+          )}
+        </div>
+      ) : prominent ? (
+        <>
+          <button
+            type="button"
+            onClick={() => run(() => logPumpEvent(plotId, null), true)}
+            disabled={busy}
+            className="w-full rounded-2xl min-h-[48px] py-3 text-sm font-extrabold text-white transition-opacity disabled:opacity-60"
+            style={{ background: WATER_STRONG }}
+          >
+            {busy ? 'กำลังบันทึก…' : 'วันนี้สูบน้ำ'}
+          </button>
+          <div className="text-2xs text-on-surf-var mt-2 leading-tight">สูบน้ำเข้า/ออก · ไม่ต้องกรอกปริมาณ</div>
+        </>
+      ) : (
+        // Quiet form. Same action, same target size, a fraction of the visual weight — this is
+        // what it looks like on the ~115 days of the season when nothing is asking for it.
+        <button
+          type="button"
+          onClick={() => run(() => logPumpEvent(plotId, null), true)}
+          disabled={busy}
+          className="text-2xs font-bold min-h-[44px] underline disabled:opacity-60 bg-transparent border-none px-0 py-2"
+          style={{ color: WATER_STRONG }}
+        >
+          {busy ? 'กำลังบันทึก…' : 'วันนี้สูบน้ำ'}
+        </button>
+      )}
+
+      {error && <div className="text-2xs mt-2 leading-tight" style={{ color: STATUS_COLOR_MAP.red }}>{error}</div>}
     </div>
   )
 }

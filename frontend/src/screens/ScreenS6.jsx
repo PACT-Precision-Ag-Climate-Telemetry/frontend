@@ -15,7 +15,6 @@ import ChartSection from '../components/dashboard/ChartSection.jsx'
 import AwdCycleHistory from '../components/dashboard/AwdCycleHistory.jsx'
 import AlertsList from '../components/dashboard/AlertsList.jsx'
 import ClimateInsightCard from '../components/dashboard/ClimateInsightCard.jsx'
-import PumpLogButton from '../components/dashboard/PumpLogButton.jsx'
 
 const NAV_ITEMS = (navigate) => [
   { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
@@ -215,20 +214,15 @@ export default function ScreenS6({ showToast }) {
             </div>
           </div>
 
-          {/* Two cards over three columns: the irrigation card carries a badge, a reason and two
-              forecast boxes side by side, so it takes the width; the pump log is one button and
-              a caption. Mobile keeps them stacked in the same order. */}
-          <div className="flex flex-col gap-2.5 md:grid md:grid-cols-3 md:gap-3 md:items-start md:mt-3">
-            <div className="md:col-span-2">
-              <IrrigationCard advisory={d.advisory} forecast={d.forecast} />
-            </div>
-            {/* Kept next to the forecast it corrects — logging a pump only matters because the
-                projection beside it assumes nobody moved the water. */}
-            <PumpLogButton
+          {/* One card, full width. The pump log used to be a third card here; it now lives inside
+              the irrigation card, which is where its subject already was. */}
+          <div className="md:mt-3">
+            <IrrigationCard
+              advisory={d.advisory}
+              forecast={d.forecast}
               plotId={plotId}
-              loggedToday={d.pump?.loggedToday}
-              detectedRise={d.forecast?.detectedRise}
-              onLogged={handleManualRefresh}
+              pump={d.pump}
+              onPumpChange={handleManualRefresh}
             />
           </div>
 

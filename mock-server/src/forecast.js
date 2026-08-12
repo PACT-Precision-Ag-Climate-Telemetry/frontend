@@ -143,6 +143,20 @@ export function afterLastPump(chartDays, lastPumpAt) {
   return chartDays.filter((d) => d.date == null || d.date >= pumpDate)
 }
 
+// The dashboard builds its chart from one point per day over this many days, and afterLastPump
+// only ever trims within it.
+export const FORECAST_WINDOW_DAYS = 7
+
+// Which pump event, if any, the UI should offer to undo. Lives beside afterLastPump because it
+// answers a question about that function: is this event still trimming anything? Once it falls out
+// of the window the fit no longer sees it, so taking it back would change nothing — and an undo
+// button that changes nothing is worse than no button, because it implies the opposite.
+export function undoablePumpId(lastPump, now = Date.now()) {
+  if (!lastPump) return null
+  const daysAgo = (now - new Date(lastPump.occurredAt).getTime()) / 86400000
+  return daysAgo <= FORECAST_WINDOW_DAYS ? lastPump.id : null
+}
+
 // A rise this much larger than the day's rain can account for is read as irrigation. It only has
 // to clear sensor noise and the error in converting rain to level, while sitting far below any
 // real top-up, so the exact figure is not load-bearing.

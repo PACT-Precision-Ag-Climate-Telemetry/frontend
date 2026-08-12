@@ -19,6 +19,10 @@ async function request(method, path, body = null) {
     const err = await res.json().catch(() => ({ message: res.statusText }))
     throw new Error(err.message || `HTTP ${res.status}`)
   }
+  // 204 has no body, so res.json() would throw on a call that in fact succeeded. DELETE
+  // /pump-events is the first such route; without this the undo would report failure every time
+  // it worked.
+  if (res.status === 204) return null
   const json = await res.json()
   return 'data' in json ? json.data : json
 }
@@ -34,6 +38,10 @@ export const getAwdCycles = (plotId) => request('GET', `/user/plots/${plotId}/aw
 // omitted for "I pumped today" and supplied when confirming a rise the system already detected.
 export const logPumpEvent = (plotId, occurredAt = null) =>
   request('POST', `/user/plots/${plotId}/pump-events`, occurredAt ? { occurredAt } : { })
+// Undo. Logging a pump makes the forecast drop every chart day before it, which can leave fewer
+// than the three it needs — recoverable only through here.
+export const deletePumpEvent = (plotId, eventId) =>
+  request('DELETE', `/user/plots/${plotId}/pump-events/${eventId}`)
 
 // Seasons & milestones
 export const getMilestones = (seasonId) => request('GET', `/user/seasons/${seasonId}/milestones`)

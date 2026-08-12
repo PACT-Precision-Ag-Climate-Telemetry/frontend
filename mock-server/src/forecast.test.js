@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain, computeForecast, afterLastPump, afterUnexplainedRise, pastRainByDate, findUnexplainedRise } from './forecast.js'
+import { linearFit, projectWaterLevel, currentPhaseDays, futureRainMm, usableFutureRain, computeForecast, afterLastPump, afterUnexplainedRise, pastRainByDate, findUnexplainedRise, undoablePumpId, FORECAST_WINDOW_DAYS } from './forecast.js'
 import { STALE_HOURS } from './advisory.js'
 
 // Builds an ISO date string `offset` days from today (UTC), so these fixtures aren't tied to a
@@ -416,5 +416,41 @@ describe('computeForecast reporting a detected rise', () => {
       lastPumpAt: new Date(`${isoDaysFromToday(-1)}T08:00:00Z`),
     })
     assert.equal(r.detectedRise, undefined)
+  })
+})
+
+describe('undoablePumpId', () => {
+  const NOW = new Date('2026-08-12T09:00:00Z').getTime()
+  const at = (daysAgo) => ({ id: 'evt-1', occurredAt: new Date(NOW - daysAgo * 86400000) })
+
+  test('offers the id while the event is still inside the window the fit reads', () => {
+    assert.equal(undoablePumpId(at(0), NOW), 'evt-1')
+    assert.equal(undoablePumpId(at(FORECAST_WINDOW_DAYS - 0.5), NOW), 'evt-1')
+  })
+
+  test('withholds it once the event no longer trims any day, so no button promises a no-op', () => {
+    assert.equal(undoablePumpId(at(FORECAST_WINDOW_DAYS + 0.5), NOW), null)
+    assert.equal(undoablePumpId(at(90), NOW), null)
+  })
+
+  test('handles a plot that has never logged a pump', () => {
+    assert.equal(undoablePumpId(null, NOW), null)
+    assert.equal(undoablePumpId(undefined, NOW), null)
+  })
+
+  test('accepts an ISO string as well as a Date, since the field crosses the API boundary', () => {
+    assert.equal(undoablePumpId({ id: 'evt-2', occurredAt: new Date(NOW).toISOString() }, NOW), 'evt-2')
+  })
+
+  // The window has to be the one afterLastPump actually trims against, or the button appears for
+  // events that no longer matter (or vanishes for ones that do).
+  test('an event at the window edge is exactly the oldest one afterLastPump still drops days for', () => {
+    const days = Array.from({ length: FORECAST_WINDOW_DAYS + 1 }, (_, i) => ({
+      date: new Date(NOW - (FORECAST_WINDOW_DAYS - i) * 86400000).toISOString().slice(0, 10),
+      waterLevelCm: -i,
+    }))
+    const edge = at(FORECAST_WINDOW_DAYS)
+    assert.equal(undoablePumpId(edge, NOW), 'evt-1')
+    assert.ok(afterLastPump(days, edge.occurredAt).length < days.length + 1)
   })
 })
