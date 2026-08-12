@@ -13,7 +13,7 @@ export default function AppShell({ navItems, activeKey, brandTitle, footer, show
             <button
               key={item.key}
               onClick={item.onClick}
-              className="shrink-0 md:w-full text-left px-4 py-2.5 rounded-2xl text-sm font-extrabold cursor-pointer transition-colors"
+              className="shrink-0 md:w-full min-h-[44px] text-left px-4 py-2.5 rounded-2xl text-sm font-extrabold cursor-pointer transition-colors"
               style={{
                 background: activeKey === item.key ? '#0f5238' : 'transparent',
                 color: activeKey === item.key ? 'white' : '#0f5238',

@@ -168,7 +168,10 @@ export default function ScreenS6({ showToast }) {
       <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
         <div className="flex items-center gap-1.5 bg-primary-light rounded-[20px] px-3 py-1"><span className="live-dot" /><span className="text-xs font-extrabold text-primary">LIVE</span></div>
-        <div className="text-xs text-on-surf-var font-semibold">AGC-{String(d.plotId).slice(-4)}</div>
+        {/* The plot's name, not "AGC-" plus the last four characters of its cuid. That string was
+            not an identifier the farmer had ever been shown anywhere else — it read as a serial
+            number for a device they own one of. */}
+        <div className="text-xs text-on-surf-var font-semibold truncate max-w-[35%] text-right">{d.plotName}</div>
       </div>
 
       <div className="scroll-area">
@@ -177,7 +180,7 @@ export default function ScreenS6({ showToast }) {
             <div className="flex gap-2 mt-3 mb-1 overflow-x-auto">
               {plots.filter((p) => p.deviceId).map((p) => (
                 <button key={p.id} onClick={() => { setPlotId(p.id); navigate(`/dashboard/${p.id}`) }}
-                  className="shrink-0 px-3 py-1.5 rounded-2xl text-xs font-bold cursor-pointer"
+                  className="shrink-0 min-h-[44px] px-4 py-1.5 rounded-2xl text-xs font-bold cursor-pointer"
                   style={{ background: plotId === p.id ? '#0f5238' : '#e2f5eb', color: plotId === p.id ? 'white' : '#0f5238', border: plotId === p.id ? 'none' : '1px solid #0f5238' }}>
                   {p.plotName}
                 </button>
@@ -268,12 +271,12 @@ export default function ScreenS6({ showToast }) {
                   <div className="flex gap-2 my-1.5">
                     <button
                       onClick={() => setChartTab('water')}
-                      className="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                      className="flex-1 min-h-[44px] py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
                       style={{ background: chartTab === 'water' ? '#0f5238' : '#e2f5eb', color: chartTab === 'water' ? 'white' : '#0f5238' }}
                     >ระดับน้ำ 7 วัน</button>
                     <button
                       onClick={() => setChartTab('gas')}
-                      className="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                      className="flex-1 min-h-[44px] py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
                       style={{ background: chartTab === 'gas' ? '#0f5238' : '#e2f5eb', color: chartTab === 'gas' ? 'white' : '#0f5238' }}
                     >CH₄ 7 วัน</button>
                   </div>
@@ -299,7 +302,7 @@ export default function ScreenS6({ showToast }) {
           {lastRefresh && (
             <div className="flex items-center justify-center gap-2 mt-2">
               <span className="text-2xs text-on-surf-var opacity-50">อัปเดตล่าสุด: {lastRefresh.toLocaleTimeString('th')}</span>
-              <button onClick={handleManualRefresh} disabled={refreshing} className="text-2xs font-bold text-primary px-2 py-1 rounded-lg bg-primary-light disabled:opacity-50">{refreshing ? '...' : '↻ รีเฟรช'}</button>
+              <button onClick={handleManualRefresh} disabled={refreshing} className="text-2xs font-bold text-primary min-h-[44px] px-4 py-1 rounded-2xl bg-primary-light disabled:opacity-50">{refreshing ? '...' : '↻ รีเฟรช'}</button>
             </div>
           )}
         </div>
