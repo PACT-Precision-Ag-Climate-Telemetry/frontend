@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/ui/BottomNav.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
 import AppShell from '../components/layout/AppShell.jsx'
+import { STATUS_COLOR_MAP } from '../components/dashboard/statusColors.js'
 
 const waterLabels = { irr: 'น้ำคลอง', rain: 'น้ำฝน', pump: 'สูบน้ำเอง' }
 const plantLabels = { transplant: 'ปักดำ', direct: 'หว่านน้ำตม' }
@@ -74,7 +75,7 @@ export default function ScreenS8({ showToast }) {
           }} />
 
           <button onClick={() => navigate('/register/step-1')} className="w-full h-[52px] rounded-[26px] bg-white text-primary text-base font-extrabold cursor-pointer mb-3" style={{ border: '2.5px solid #0f5238' }}>แก้ไขข้อมูล</button>
-          <button onClick={async () => { await logout(); navigate('/login', { replace: true }) }} className="w-full h-[52px] rounded-[26px] bg-err-cont text-error text-base font-extrabold cursor-pointer" style={{ border: '2.5px solid #e65100' }}>ออกจากระบบ</button>
+          <button onClick={async () => { await logout(); navigate('/login', { replace: true }) }} className="w-full h-[52px] rounded-[26px] bg-err-cont text-error text-base font-extrabold cursor-pointer" style={{ border: `2.5px solid ${STATUS_COLOR_MAP.orange}` }}>ออกจากระบบ</button>
         </div>
       </div>
 

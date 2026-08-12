@@ -4,6 +4,7 @@ import { useAuth } from '../state/AuthContext.jsx'
 import { adminListFarmers, adminListDevices, adminListTelemetry, adminGetThresholds, adminUpdateThresholds } from '../api/client.js'
 import DeviceMap from '../components/DeviceMap.jsx'
 import AppShell from '../components/layout/AppShell.jsx'
+import { STATUS_COLOR_MAP, WATER } from '../components/dashboard/statusColors.js'
 
 const TABS = [
   { key: 'overview', label: 'ภาพรวม' },
@@ -81,9 +82,9 @@ export default function AdminDashboard() {
           <div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
               <StatCard label="เกษตรกรทั้งหมด" value={farmers.length} color="#0f5238" />
-              <StatCard label="อุปกรณ์ IoT" value={devices.length} color="#0ea5e9" />
+              <StatCard label="อุปกรณ์ IoT" value={devices.length} color={WATER} />
               <StatCard label="อุปกรณ์ที่ผูกแปลงแล้ว" value={devices.filter((d) => d.plotId).length} color="#1a7a45" />
-              <StatCard label="อุปกรณ์ว่าง" value={devices.filter((d) => !d.plotId).length} color="#e65100" />
+              <StatCard label="อุปกรณ์ว่าง" value={devices.filter((d) => !d.plotId).length} color={STATUS_COLOR_MAP.orange} />
             </div>
             <div className="bg-white rounded-[20px] p-4" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
               <div className="text-sm font-extrabold text-on-surface mb-2">ข้อมูล Admin</div>

@@ -1,3 +1,5 @@
+import { STATUS_COLOR_MAP } from './statusColors.js'
+
 export default function AwdCard({ awd, thresholds, statusColor, statusBg, statusBorder }) {
   const wl = awd.water_level_cm
   const { flood_max, soil_surface, awd_target, critical_dry } = thresholds
@@ -32,12 +34,12 @@ export default function AwdCard({ awd, thresholds, statusColor, statusBg, status
       <div className="relative h-2.5 bg-surf-var rounded-[5px] mt-1">
         <div
           className="absolute h-full"
-          style={{ left: `${marker0Pct}%`, transform: 'translateX(-50%)', width: '2px', backgroundColor: '#707973', opacity: 0.6 }}
+          style={{ left: `${marker0Pct}%`, transform: 'translateX(-50%)', width: '2px', backgroundColor: STATUS_COLOR_MAP.gray, opacity: 0.6 }}
           title="ผิวดิน"
         />
         <div
           className="absolute h-full"
-          style={{ left: `${markerAwdPct}%`, transform: 'translateX(-50%)', width: '2px', backgroundColor: '#c0392b', opacity: 0.7 }}
+          style={{ left: `${markerAwdPct}%`, transform: 'translateX(-50%)', width: '2px', backgroundColor: STATUS_COLOR_MAP.red, opacity: 0.7 }}
           title="เกณฑ์ AWD"
         />
         <div
@@ -46,8 +48,8 @@ export default function AwdCard({ awd, thresholds, statusColor, statusBg, status
         />
       </div>
       <div className="flex justify-between text-2xs font-semibold mt-1.5">
-        <span style={{ color: '#707973' }}>│ ผิวดิน (0)</span>
-        <span style={{ color: '#c0392b' }}>│ เกณฑ์ AWD ({awd_target})</span>
+        <span style={{ color: STATUS_COLOR_MAP.gray }}>│ ผิวดิน (0)</span>
+        <span style={{ color: STATUS_COLOR_MAP.red }}>│ เกณฑ์ AWD ({awd_target})</span>
       </div>
       {awd.water_level_data_quality === 'unconfirmed' && (
         <div className="text-2xs text-on-surf-var mt-2 flex items-center gap-1">

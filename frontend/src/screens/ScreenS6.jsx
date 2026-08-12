@@ -6,7 +6,7 @@ import { getDashboard, getAwdCycles, getDevices } from '../api/client.js'
 import ErrorState from '../components/ui/ErrorState.jsx'
 import DeviceMap from '../components/DeviceMap.jsx'
 import AppShell from '../components/layout/AppShell.jsx'
-import { STATUS_COLOR_MAP, STATUS_BG_MAP } from '../components/dashboard/statusColors.js'
+import { STATUS_COLOR_MAP, STATUS_BG_MAP, WATER } from '../components/dashboard/statusColors.js'
 import CreditCard from '../components/dashboard/CreditCard.jsx'
 import AdvisoryCard from '../components/dashboard/AdvisoryCard.jsx'
 import AwdCard from '../components/dashboard/AwdCard.jsx'
@@ -137,8 +137,8 @@ export default function ScreenS6({ showToast }) {
   const d = dash
   const thresholds = { flood_max: d.awd.thresholdsCm.floodMax, soil_surface: d.awd.thresholdsCm.soilSurface, awd_target: d.awd.thresholdsCm.awdTarget, critical_dry: d.awd.thresholdsCm.criticalDry }
 
-  const statusColor = STATUS_COLOR_MAP[d.awd.statusColor] || '#707973'
-  const statusBg = STATUS_BG_MAP[d.awd.statusColor] || '#f0f0f0'
+  const statusColor = STATUS_COLOR_MAP[d.awd.statusColor] || STATUS_COLOR_MAP.gray
+  const statusBg = STATUS_BG_MAP[d.awd.statusColor] || STATUS_BG_MAP.gray
   const statusBorder = statusColor
 
   const awdForCard = {
@@ -273,7 +273,7 @@ export default function ScreenS6({ showToast }) {
                     <ChartSection
                       variant="line"
                       data={waterChart}
-                      color="#0ea5e9"
+                      color={WATER}
                       showThresholdLines
                       thresholds={thresholds}
                       rainData={d.climate?.dataAvailable ? (d.climate.chart7d || []).map((p) => ({ label: p.label, value: p.rainMm })) : null}

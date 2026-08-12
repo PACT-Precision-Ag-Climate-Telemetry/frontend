@@ -2,8 +2,10 @@
 // hot it was. Trends follow as one compact row each — an arrow and the two endpoints — rather
 // than a sentence, since the chart alongside already draws the same movement and a reader had to
 // parse a clause to recover two numbers. The correlation finding closes in one short line.
+import { STATUS_COLOR_MAP } from './statusColors.js'
+
 const ARROW = { rising: '↑', falling: '↓', stable: '→' }
-const TREND_COLOR = { rising: '#1a7a45', falling: '#c0392b', stable: '#707973' }
+const TREND_COLOR = { rising: STATUS_COLOR_MAP.green, falling: STATUS_COLOR_MAP.red, stable: STATUS_COLOR_MAP.gray }
 
 function TrendRow({ label, trend, from, to, unit }) {
   if (trend == null || from == null || to == null) return null

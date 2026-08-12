@@ -30,7 +30,7 @@ export default {
         'surf-high': '#e2e9f1',
         'on-surface': '#151c22',
         'on-surf-var': '#4a5568',
-        outline: '#707973',
+        outline: '#5c655f',
         'outline-var': '#c8d5cc',
         error: '#c0392b',
         'err-cont': '#fde8e6',

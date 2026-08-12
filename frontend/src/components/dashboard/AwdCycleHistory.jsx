@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { STATUS_COLOR_MAP } from './statusColors.js'
 
 const WATER_CATEGORY_LABELS = {
   multiple_drainage: 'เปียกสลับแห้ง (หลายครั้ง)',
@@ -36,7 +37,7 @@ export default function AwdCycleHistory({ cycles }) {
             const categoryLabel = cycle.water_management_category
               ? WATER_CATEGORY_LABELS[cycle.water_management_category] || cycle.water_management_category
               : 'กำลังดำเนินการ'
-            const badgeColor = isCompleted && cycle.sf_w_applied != null ? '#1a7a45' : '#707973'
+            const badgeColor = isCompleted && cycle.sf_w_applied != null ? STATUS_COLOR_MAP.green : STATUS_COLOR_MAP.gray
             const badgeBg = isCompleted && cycle.sf_w_applied != null ? '#d4f0e0' : '#f0f0f0'
 
             return (

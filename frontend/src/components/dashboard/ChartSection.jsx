@@ -23,7 +23,7 @@ const INK = '#151c22' // on-surface
 const MUTED = '#4a5568' // on-surf-var
 const RULE = '#dce3ec' // surf-var — gridlines
 const AXIS = '#c8d5cc' // outline-var
-const SURFACE_LINE = '#707973' // outline — the soil surface datum
+const SURFACE_LINE = '#5c655f' // outline — the soil surface datum
 const ALERT = '#c0392b' // error — the AWD threshold
 const RAIN = '#93c5fd' // the original light blue — a hue AND value step away from the level line
 const WATER_NEG = '#ef4444' // bar variant only, unchanged
@@ -288,8 +288,8 @@ function BarPlot({ data, maxV, color, showThresholdLines, thresholds, rainData, 
     <>
       <div className="relative">
         {showThresholdLines && marker0Top != null && (
-          <div className="absolute left-0 right-0 border-t border-dashed border-[#707973] opacity-50 pointer-events-none" style={{ top: `${marker0Top}px` }}>
-            <span className="absolute -top-3.5 right-0 text-2xs text-[#707973] font-bold bg-white px-1">ผิวดิน</span>
+          <div className="absolute left-0 right-0 border-t border-dashed border-outline opacity-50 pointer-events-none" style={{ top: `${marker0Top}px` }}>
+            <span className="absolute -top-3.5 right-0 text-2xs text-outline font-bold bg-white px-1">ผิวดิน</span>
           </div>
         )}
         {showThresholdLines && markerAwdTop != null && (

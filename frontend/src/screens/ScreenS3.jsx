@@ -4,6 +4,7 @@ import TopBar from '../components/ui/TopBar.jsx'
 import StepBar from '../components/ui/StepBar.jsx'
 import DropdownTrigger from '../components/ui/DropdownTrigger.jsx'
 import BottomSheet from '../components/ui/BottomSheet.jsx'
+import { STATUS_COLOR_MAP } from '../components/dashboard/statusColors.js'
 import Chip, { ChipGrid } from '../components/ui/Chip.jsx'
 import WizardShell from '../components/layout/WizardShell.jsx'
 import { useOnboarding } from '../state/OnboardingContext.jsx'
@@ -55,7 +56,7 @@ export default function ScreenS3({ showToast }) {
             {state.straw === 'burn' && (
               <div className="warn" style={{ marginTop: '12px', marginBottom: 0 }}>
                 <div>
-                  <div className="text-sm font-extrabold text-[#e65100]">การเผาฟางลดคาร์บอนเครดิตลง 20-30%</div>
+                  <div className="text-sm font-extrabold" style={{ color: STATUS_COLOR_MAP.orange }}>การเผาฟางลดคาร์บอนเครดิตลง 20-30%</div>
                   <div className="text-xs text-on-surf-var leading-relaxed">ลองเปลี่ยนเป็นไถกลบ ท่านจะได้เครดิตเพิ่มขึ้นและดินดีขึ้นด้วย</div>
                 </div>
               </div>
