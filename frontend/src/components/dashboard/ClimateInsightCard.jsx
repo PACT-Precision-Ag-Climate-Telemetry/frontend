@@ -74,10 +74,10 @@ function RainBars({ days }) {
   const max = Math.max(...withRain.map((d) => d.rainMm), 1)
 
   return (
-    // Capped rather than stretched. This card spans the full grid width on desktop, and seven
-    // flex-1 bars across ~1150px would be 150px slabs — a bar chart reads as a shape, and the
-    // shape stops improving well before that. Below the cap (all of mobile) nothing changes.
-    <div className="flex items-end gap-1.5 mt-3 max-w-[440px]" style={{ height: 62 }}>
+    // Capped rather than stretched: seven flex-1 bars across this card's full desktop width would
+    // be 150px slabs, and a bar chart reads as a shape long before that. The card puts the space
+    // it saves to use in its own three-column row rather than leaving it blank.
+    <div className="flex items-end gap-1.5 max-w-[440px] md:mx-auto" style={{ height: 74 }}>
       {days.map((d) => (
         <div key={d.label} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
           {d.rainMm != null && d.rainMm > 0 && (
@@ -90,7 +90,7 @@ function RainBars({ days }) {
             style={{
               // A day that genuinely had 0 mm still gets a 2px stub, so "no rain" and "no reading"
               // stay visually distinct: a stub means measured-and-dry, nothing means unmeasured.
-              height: d.rainMm == null ? 0 : Math.max(2, (d.rainMm / max) * 34),
+              height: d.rainMm == null ? 0 : Math.max(2, (d.rainMm / max) * 46),
               background: d.rainMm == null ? 'transparent' : WATER_STRONG,
               opacity: d.rainMm === 0 ? 0.25 : 1,
             }}
@@ -115,8 +115,12 @@ export default function ClimateInsightCard({ climate }) {
       </div>
 
       {insight ? (
-        <>
-          <div className="flex gap-8">
+        // Three columns on desktop, reading left to right as how much → when → what the field did
+        // about it. Stacked in that same order on mobile. Without this the card's contents huddled
+        // in its leftmost 440px and left the other 680 blank: the bar chart is capped on purpose,
+        // so the card has to spend the width rather than pad it.
+        <div className="md:flex md:items-start md:gap-6 mt-1">
+          <div className="flex gap-8 md:flex-col md:gap-4 md:shrink-0">
             <div>
               <div className="text-2xl font-extrabold text-primary leading-none tabular-nums">{insight.totalRainMm7d.toFixed(1)}</div>
               <div className="text-2xs text-on-surf-var mt-1">มม. ฝนสะสม</div>
@@ -127,9 +131,11 @@ export default function ClimateInsightCard({ climate }) {
             </div>
           </div>
 
-          <RainBars days={days} />
+          <div className="mt-3 md:mt-0 md:flex-1 md:min-w-0 md:border-l md:border-surf-var md:pl-6">
+            <RainBars days={days} />
+          </div>
 
-          <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-surf-var">
+          <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-surf-var md:mt-0 md:pt-0 md:border-t-0 md:border-l md:pl-6 md:w-[300px] md:shrink-0">
             {/* Only the end value beside each line. The starting figure was the left half of
                 "-2.0 → -13.0", which the sparkline now draws — printing both made the reader
                 compare two numbers to recover a shape that was already on screen. */}
@@ -141,20 +147,19 @@ export default function ClimateInsightCard({ climate }) {
               label="ความชื้นดิน" trend={insight.soilTrend} to={insight.soilToPct} unit="%"
               values={days.map((d) => d.soilMoisturePct)} color={SERIES_COLOR.soil}
             />
+            {IMPACT[insight.impact] && (
+              <div
+                className="inline-flex self-start items-center rounded-2xl px-3 py-1.5 mt-1 text-2xs font-extrabold"
+                style={{
+                  color: STATUS_COLOR_MAP[IMPACT[insight.impact].key],
+                  background: `${STATUS_COLOR_MAP[IMPACT[insight.impact].key]}1a`,
+                }}
+              >
+                {IMPACT[insight.impact].text}
+              </div>
+            )}
           </div>
-
-          {IMPACT[insight.impact] && (
-            <div
-              className="inline-flex items-center rounded-2xl px-3 py-1.5 mt-3 text-2xs font-extrabold"
-              style={{
-                color: STATUS_COLOR_MAP[IMPACT[insight.impact].key],
-                background: `${STATUS_COLOR_MAP[IMPACT[insight.impact].key]}1a`,
-              }}
-            >
-              {IMPACT[insight.impact].text}
-            </div>
-          )}
-        </>
+        </div>
       ) : (
         <div className="text-sm text-on-surf-var mt-2">ข้อมูลยังไม่พอสำหรับวิเคราะห์แนวโน้ม</div>
       )}
