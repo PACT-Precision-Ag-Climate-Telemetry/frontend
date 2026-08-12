@@ -24,9 +24,11 @@ export default function SensorGrid({ gas, soil }) {
       supplementary,
     },
     {
-      label: 'ความชื้น',
+      label: 'ความชื้นดิน',
       value: soil.moisture_pct?.toFixed(0) || '0',
-      unit: '%VWC',
+      // Was "%VWC" — volumetric water content, a soil-science unit that told a farmer nothing the
+      // label above it had not already said, and that no other figure on this screen needed.
+      unit: '%',
       barColor: '#2d6a4f',
       barPct: soil.moisture_pct || 50,
       status: soil.status === 'normal' ? 'ปกติ' : 'เตือน',

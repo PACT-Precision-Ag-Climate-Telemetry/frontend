@@ -15,7 +15,13 @@ export default function AwdCard({ awd, thresholds, statusColor, statusBg, status
     <div className="rounded-3xl p-5 mb-2.5 md:mb-0" style={{ background: statusBg, border: `2px solid ${statusBorder}`, boxShadow: `0 4px 20px ${statusBorder}20` }}>
       <div className="flex justify-between items-start mb-3.5">
         <div>
-          <div className="text-xs font-extrabold tracking-[0.06em] mb-1" style={{ color: statusColor }}>ระดับน้ำ AWD</div>
+          {/* The Thai gloss rides along with the acronym rather than living in a help page. This
+              is the screen a farmer opens every day, and "AWD" appeared on it eleven times with
+              nothing anywhere saying what it stands for. "เปียกสลับแห้ง" is the same wording
+              AwdCycleHistory's category labels already use. */}
+          <div className="text-xs font-extrabold tracking-[0.06em] mb-1" style={{ color: statusColor }}>
+            ระดับน้ำ AWD <span className="font-bold opacity-90">(เปียกสลับแห้ง)</span>
+          </div>
           <div className="flex items-baseline gap-1.5">
             <div className="text-4xl md:text-3xl font-extrabold text-primary leading-none">{wl.toFixed(1)}</div>
             <div className="text-md font-bold text-on-surf-var">ซม.</div>
