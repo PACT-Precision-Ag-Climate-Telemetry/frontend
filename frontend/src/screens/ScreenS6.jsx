@@ -242,7 +242,7 @@ export default function ScreenS6({ showToast }) {
                 <>
                   <button
                     onClick={() => setMapExpanded(!mapExpanded)}
-                    className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5 md:hidden"
+                    className="w-full min-h-[44px] flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5 md:hidden"
                     style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
                   >
                     <span>ตำแหน่งแปลงนา</span>
@@ -259,7 +259,7 @@ export default function ScreenS6({ showToast }) {
             <div className="md:order-2">
               <button
                 onClick={() => setSensorExpanded(!sensorExpanded)}
-                className="w-full flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5 md:hidden"
+                className="w-full min-h-[44px] flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5 md:hidden"
                 style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
               >
                 <span>เซนเซอร์เสริม</span>

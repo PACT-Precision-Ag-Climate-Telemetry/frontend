@@ -41,7 +41,7 @@ export default function AdvisoryCard({ advisory }) {
         <div>
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-2xs font-bold mt-2 underline cursor-pointer bg-transparent border-none p-0"
+            className="text-2xs font-bold mt-1 min-h-[44px] underline cursor-pointer bg-transparent border-none px-0 py-2"
             style={{ color }}
           >
             {expanded ? 'ซ่อนเหตุผล ▲' : 'ดูเหตุผล ▼'}
