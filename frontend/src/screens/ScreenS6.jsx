@@ -187,13 +187,19 @@ export default function ScreenS6({ showToast }) {
               ))}
             </div>
           )}
-          {/* items-start, not items-stretch. The right-hand column stacks three cards and is
-              naturally ~375px; stretching made the other two match it, which on a plot with
-              little data left 157px of empty green inside the credit card and a matching void
-              inside the AWD one — 42% of each card was nothing. A ragged bottom edge is the
-              cheaper cost: the eye reads three cards of honest length faster than it reads two
-              stretched ones and wonders what is missing from them. */}
-          <div className="md:grid md:grid-cols-3 md:gap-3 md:items-start">
+          {/* Two rows on desktop, split by what each card answers rather than by how many fit.
+              The top row is state — what this season has earned, and where the water is right
+              now — so the two headline figures get half the width each and sit at the same eye
+              level. The bottom row is what to do about it: the advice, the projection it rests
+              on, and the pump log that corrects the projection. Three cards that are read
+              together belong on one line together.
+
+              items-start on both, never items-stretch: stretching made every card in a row match
+              the tallest, which on a plot with little data left 157px of empty green inside the
+              credit card and a matching void inside the AWD one — 42% of each card was nothing. A
+              card sized to its content reads as finished; a card stretched past it reads as
+              broken. */}
+          <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
             <CreditCard
               credit={d.totalCreditTco2e}
               potential={d.potentialCreditTco2e}
@@ -205,18 +211,21 @@ export default function ScreenS6({ showToast }) {
               <div className="text-xs font-extrabold text-primary tracking-[0.06em] my-1.5 md:hidden">SENSOR</div>
               <AwdCard awd={awdForCard} thresholds={thresholds} statusColor={statusColor} statusBg={statusBg} statusBorder={statusBorder} />
             </div>
-            <div className="flex flex-col gap-2.5">
-              <AdvisoryCard advisory={d.advisory} />
-              <ForecastCard forecast={d.forecast} />
-              {/* Directly under the forecast it corrects — logging a pump only matters because
-                  the projection above assumes nobody moved the water. */}
-              <PumpLogButton
-                plotId={plotId}
-                loggedToday={d.pump?.loggedToday}
-                detectedRise={d.forecast?.detectedRise}
-                onLogged={handleManualRefresh}
-              />
-            </div>
+          </div>
+
+          {/* Mobile keeps these stacked in the same order — gap-2.5 vertically there, three
+              columns from md up. */}
+          <div className="flex flex-col gap-2.5 md:grid md:grid-cols-3 md:gap-3 md:items-start md:mt-3">
+            <AdvisoryCard advisory={d.advisory} />
+            <ForecastCard forecast={d.forecast} />
+            {/* Kept next to the forecast it corrects — logging a pump only matters because the
+                projection beside it assumes nobody moved the water. */}
+            <PumpLogButton
+              plotId={plotId}
+              loggedToday={d.pump?.loggedToday}
+              detectedRise={d.forecast?.detectedRise}
+              onLogged={handleManualRefresh}
+            />
           </div>
 
           {/* Desktop grid order (md:order-*) intentionally diverges from DOM/mobile order:
