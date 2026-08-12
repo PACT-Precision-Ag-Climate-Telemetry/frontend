@@ -2,10 +2,17 @@
 export default {
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   theme: {
+    // 12px is the floor, deliberately. An audit of the farmer dashboard found 51 of its 114 text
+    // elements below it — including "อีก 4.0 ซม. ถึงเกณฑ์ AWD" (the line that says what to do
+    // next), the ผิวดิน/เกณฑ์ AWD scale labels, and the units on the money figure. Material
+    // Design's minimum is 12px and iOS's body minimum is ~15px; nothing in this product's peer
+    // group sets 10px as its working size, and this one is read outdoors by farmers whose median
+    // age is around 58. Raising 2xs/xs pushed them into sm, so sm moved up a step too — the
+    // 12/13/14/15 cluster is tight but each step still does a distinct job in a dense dashboard.
     fontSize: {
-      '2xs': '10px',
-      xs: '11px',
-      sm: '13px',
+      '2xs': '12px',
+      xs: '13px',
+      sm: '14px',
       base: '15px',
       md: '17px',
       lg: '19px',
