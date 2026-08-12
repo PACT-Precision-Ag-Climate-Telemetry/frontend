@@ -44,7 +44,7 @@ export default function ScreenS8({ showToast }) {
       <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
         <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
-        <div className="text-xs font-bold text-on-surf-var">AGC-{String(plot.id).slice(-4)}</div>
+        <div className="text-xs font-bold text-on-surf-var truncate max-w-[45%] text-right">{plot.plotName}</div>
       </div>
 
       <div className="scroll-area">
@@ -89,7 +89,10 @@ function ProfileCard({ name, plotId }) {
   return (
     <div className="rounded-3xl p-6 mb-3.5 text-center" style={{ background: 'linear-gradient(135deg, #1a6b47, #0f5238)' }}>
       <div className="text-xl font-extrabold text-white">{name}</div>
-      <div className="inline-block bg-white/15 rounded-[20px] px-3.5 py-1 text-xs font-extrabold text-white/90 mt-2">AGC-{String(plotId).slice(-4)}</div>
+      {/* Labelled, the way ScreenS5 labels the same string when it first shows it at
+          registration. Unlabelled it was a bare "AGC-utc7" under the farmer's email — a code with
+          no stated purpose, which reads as a device serial rather than the plot reference it is. */}
+      <div className="inline-block bg-white/15 rounded-[20px] px-3.5 py-1 text-xs font-extrabold text-white/90 mt-2">รหัสแปลง AGC-{String(plotId).slice(-4)}</div>
     </div>
   )
 }
