@@ -145,6 +145,16 @@ model Plot {
   baselinePreSeasonWater   String
   baselineOrganicMaterial  String
   status                   String    @default("pending")
+  // The farmer's own outline of the field, as a GeoJSON Polygon. Evidence and a cross-check on
+  // areaRai above — never a substitute for it: areaRai should match their title deed, and it is
+  // the figure every credit formula multiplies through.
+  //
+  // boundaryAreaRai is stored rather than derived on read because it is evidence, so it should be
+  // the area as computed when they saved it — and because the dashboard polls every 5s, which
+  // would otherwise mean recomputing a geodesic area several hundred times an hour per plot.
+  boundaryGeoJson          String?
+  boundaryAreaRai          Float?
+  boundaryUpdatedAt        DateTime?
   createdAt                DateTime  @default(now())
   device                   Device?   @relation(fields: [deviceId], references: [id])
   seasons                  Season[]
@@ -206,6 +216,11 @@ model ThresholdConfig {
   criticalDry        Float
   prepareBufferCm    Float    @default(5)
   rainEffectivenessK Float    @default(0.8)
+  // How far a drawn boundary's area may differ from the farmer's declared areaRai before the UI
+  // says so. Lives here rather than in the frontend for the same reason the cm thresholds do
+  // (CLAUDE.md standing rule 2) — and because the right tolerance for a finger-drawn outline is
+  // a judgement that will change with field experience, not a constant.
+  boundaryDeviationPct Float  @default(10)
   updatedAt          DateTime @updatedAt
 }
 
