@@ -115,3 +115,9 @@ Water level (from sensor) → per-season water-management category (SFw)
    ⚠️ Not done: the string "N2O" appears nowhere in the UI, even though it is genuinely deducted
    from `totalCreditTco2e`. Farmers have no way to know the fertilizer figure came from a
    range-to-midpoint conversion.
+5. `Plot.boundaryAreaRai` — the area of the outline the farmer draws on the map — must never enter
+   a credit calculation. Every formula in `credit.js` multiplies through `areaRai`, the figure the
+   farmer declares, because that is the number expected to match their title deed. The boundary is
+   supporting evidence and a cross-check that warns when the two diverge past
+   `ThresholdConfig.boundaryDeviationPct`. Wiring the drawn area into `computeSeasonEr` would let
+   an outline traced with a fingertip move a credit figure. ✅ Holds
