@@ -43,6 +43,13 @@ export const logPumpEvent = (plotId, occurredAt = null) =>
 export const deletePumpEvent = (plotId, eventId) =>
   request('DELETE', `/user/plots/${plotId}/pump-events/${eventId}`)
 
+// The farmer's outline of the field. The server recomputes the area from this geometry and returns
+// it — the response, not the request, is what carries the figure anyone should read.
+export const savePlotBoundary = (plotId, geoJson) =>
+  request('PUT', `/user/plots/${plotId}/boundary`, { geoJson })
+export const clearPlotBoundary = (plotId) =>
+  request('DELETE', `/user/plots/${plotId}/boundary`)
+
 // Seasons & milestones
 export const getMilestones = (seasonId) => request('GET', `/user/seasons/${seasonId}/milestones`)
 export const recordMilestone = (seasonId, data) =>
