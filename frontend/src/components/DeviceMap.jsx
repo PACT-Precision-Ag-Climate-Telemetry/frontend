@@ -1,52 +1,33 @@
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
-import L from 'leaflet'
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import markerShadow from 'leaflet/dist/images/marker-shadow.png'
-import 'leaflet/dist/leaflet.css'
+import { lazy, Suspense } from 'react'
 
-// Leaflet's Icon.Default prepends its auto-detected imagePath to whatever URL
-// we give it (doubling the path under a bundler); dropping the override
-// restores the base Icon._getIconUrl, which uses our resolved URLs as-is.
-delete L.Icon.Default.prototype._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-})
+// The map is the single most expensive thing the app ships — Leaflet plus react-leaflet is about
+// a third of the JS bundle and a third of the CSS — and it is also the least urgent: no route
+// needs it to render its first screen, and two of the app's routes (login and the whole
+// registration wizard) never show a map at all. Splitting it out means a farmer on 4G in a field
+// downloads it only once they land somewhere that actually draws one, and even there the credit
+// and AWD cards paint first while it arrives.
+const DeviceMapView = lazy(() => import('./DeviceMapView.jsx'))
 
-const THAILAND_CENTER = [13.75, 100.5]
+// Same box in all three states — empty, loading, loaded — so nothing on the page moves when the
+// chunk lands.
+function MapBox({ height, children }) {
+  return (
+    <div className="rounded-2xl border-[1.5px] border-surf-var flex items-center justify-center text-on-surf-var text-sm" style={{ height }}>
+      {children}
+    </div>
+  )
+}
 
 export default function DeviceMap({ devices, height = '520px', zoom = 12, emptyMessage = 'ไม่มีอุปกรณ์ที่มีพิกัด' }) {
+  // Filtering here rather than inside the lazy chunk: a device with no coordinates has no map to
+  // draw, so it should not pay to download one.
   const located = (devices || []).filter((d) => d.latitude != null && d.longitude != null)
-  const center = located.length > 0 ? [located[0].latitude, located[0].longitude] : THAILAND_CENTER
 
-  if (located.length === 0) {
-    return (
-      <div className="rounded-2xl border-[1.5px] border-surf-var flex items-center justify-center text-on-surf-var text-sm" style={{ height }}>
-        {emptyMessage}
-      </div>
-    )
-  }
+  if (located.length === 0) return <MapBox height={height}>{emptyMessage}</MapBox>
 
   return (
-    <div className="rounded-2xl overflow-hidden border-[1.5px] border-surf-var" style={{ height }}>
-      <MapContainer center={center} zoom={zoom} style={{ height: '100%', width: '100%' }}>
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        {located.map((d) => (
-          <Marker key={d.id} position={[d.latitude, d.longitude]}>
-            <Popup>
-              <div className="text-xs font-bold text-on-surface">{d.plotName || 'ยังไม่ผูกแปลง'}</div>
-              <div className="text-2xs text-on-surf-var mt-0.5">อุปกรณ์: {d.id}</div>
-              {d.ownerName && <div className="text-2xs text-on-surf-var">เจ้าของ: {d.ownerName}</div>}
-              {d.ownerEmail && <div className="text-2xs text-on-surf-var">{d.ownerEmail}</div>}
-            </Popup>
-          </Marker>
-        ))}
-      </MapContainer>
-    </div>
+    <Suspense fallback={<MapBox height={height}>กำลังโหลดแผนที่...</MapBox>}>
+      <DeviceMapView located={located} height={height} zoom={zoom} />
+    </Suspense>
   )
 }
