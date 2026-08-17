@@ -18,7 +18,7 @@ function MapBox({ height, children }) {
   )
 }
 
-export default function DeviceMap({ devices, height = '520px', zoom = 12, emptyMessage = 'ไม่มีอุปกรณ์ที่มีพิกัด' }) {
+export default function DeviceMap({ devices, height = '520px', zoom = 12, emptyMessage = 'ไม่มีอุปกรณ์ที่มีพิกัด', boundaryGeoJson = null }) {
   // Filtering here rather than inside the lazy chunk: a device with no coordinates has no map to
   // draw, so it should not pay to download one.
   const located = (devices || []).filter((d) => d.latitude != null && d.longitude != null)
@@ -27,7 +27,7 @@ export default function DeviceMap({ devices, height = '520px', zoom = 12, emptyM
 
   return (
     <Suspense fallback={<MapBox height={height}>กำลังโหลดแผนที่...</MapBox>}>
-      <DeviceMapView located={located} height={height} zoom={zoom} />
+      <DeviceMapView located={located} height={height} zoom={zoom} boundaryGeoJson={boundaryGeoJson} />
     </Suspense>
   )
 }

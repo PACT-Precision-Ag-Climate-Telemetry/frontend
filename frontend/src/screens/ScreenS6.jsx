@@ -245,7 +245,24 @@ export default function ScreenS6({ showToast }) {
                   </button>
                   <div className={`mb-2.5 ${mapExpanded ? '' : 'hidden md:block'}`}>
                     <div className="hidden md:block text-xs font-extrabold text-primary tracking-[0.06em] mb-2">ตำแหน่งแปลงนา</div>
-                    <DeviceMap devices={[{ ...plotDevice, plotName: d.plotName }]} height="260px" zoom={15} />
+                    <DeviceMap
+                      devices={[{ ...plotDevice, plotName: d.plotName }]}
+                      height="260px"
+                      zoom={d.boundary ? 16 : 15}
+                      boundaryGeoJson={d.boundary?.geoJson ?? null}
+                    />
+                    {/* Shown once, under the map, and only while there is nothing drawn. The
+                        dashboard is the screen a farmer opens daily, so it is where they will see
+                        this — but drawing happens on แปลงของฉัน, and the prompt says so rather
+                        than opening an editor in the middle of the morning water check. */}
+                    {!d.boundary && (
+                      <button
+                        onClick={() => navigate('/my-plots')}
+                        className="w-full min-h-[44px] mt-2 text-2xs text-left text-on-surf-var"
+                      >
+                        ยังไม่ได้วาดขอบเขตแปลง — <span className="font-extrabold text-primary underline underline-offset-4">วาดที่แปลงของฉัน</span>
+                      </button>
+                    )}
                   </div>
                 </>
               )}
