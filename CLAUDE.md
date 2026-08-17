@@ -92,6 +92,11 @@ Water level (from sensor) → per-season water-management category (SFw)
   multiple drainage (AWD) = 0.55
 - **SFp**: pre-season water-management factor
 - **SFo**: organic-amendment factor (straw burned / plowed under / removed / left to rot in water)
+- **areaRai**: the plot area, which multiplies through baseline, project and N2O alike — so it
+  scales the entire credit figure. It is a number the farmer types into `ScreenS2.jsx`, and it is
+  expected to match their title deed. Since 2026-08-17 a farmer can also trace the plot boundary on
+  satellite imagery; that gives a second, independent area to check it against. See standing rule 5
+  for the line the two must not cross.
 - **N2O**: deducted for nitrogen fertilizer. Farmer-supplied data **is now collected**
   (`ScreenS5.jsx` offers a fertilizer-quantity range, converts it to the range's midpoint, and
   sends it as `fertilizerNKgPerRai`) — but it is **still not a measured value**: it is the midpoint
@@ -121,3 +126,23 @@ Water level (from sensor) → per-season water-management category (SFw)
    supporting evidence and a cross-check that warns when the two diverge past
    `ThresholdConfig.boundaryDeviationPct`. Wiring the drawn area into `computeSeasonEr` would let
    an outline traced with a fingertip move a credit figure. ✅ Holds
+
+---
+
+## Frontend Constraints That Break Silently
+
+Neither of these fails loudly. Both are easy to undo by accident.
+
+**Leaflet must stay behind a `React.lazy` boundary.** It is imported in exactly two files —
+`DeviceMapView.jsx` and `BoundaryEditorView.jsx` — reached only through `DeviceMap.jsx` and
+`BoundaryEditor.jsx`. That is what keeps about 45 kB gzipped out of the initial download for a
+farmer on 4G in a field. Importing Leaflet, or anything that imports it, from a module that is not itself
+lazy-loaded pulls all of it back into the main chunk, and nothing will warn you. Tile URLs live in
+`mapTiles.js` (strings only, no Leaflet) precisely so that importing a URL is safe.
+
+Routes are split the same way in `App.jsx`: `Login`, `SelectPlot` and `ScreenS6` are eager because
+they are the returning farmer's whole path; the registration wizard and admin console are lazy.
+
+**Satellite imagery licensing is unresolved.** The default is Esri World Imagery, free and keyless,
+whose terms are written for non-commercial and ArcGIS use. Switching to Mapbox Satellite or GISTDA
+imagery is an env change (`VITE_SATELLITE_TILE_URL`), not a code change — keep it that way.

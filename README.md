@@ -6,6 +6,8 @@ cut methane emissions from flooded rice fields and converts the reduction into c
 
 What sets it apart is the use of **IoT hardware taking real measurements in the field** (water
 level, CH₄, CO₂, soil moisture) as MRV evidence, rather than relying on IPCC default values alone.
+Farmers also trace their plot boundary on satellite imagery, which gives the declared plot area —
+the figure every credit formula multiplies through — something to be checked against.
 
 > **Read [`CLAUDE.md`](CLAUDE.md) before touching anything that affects credit calculation.** It
 > carries the domain rules that must not be broken — most importantly, **gas-sensor ppm readings
@@ -33,6 +35,7 @@ Start with these:
 - `mock-server/src/credit.js` — IPCC constants (SFw/SFp/CFOA) and the ER formula
 - `mock-server/src/awdCycles.js` — classifies a season into a water-management category from raw telemetry
 - `mock-server/src/advisory.js` — the six-step decision table behind irrigation recommendations
+- `mock-server/src/boundary.js` — geodesic area, ring validation, and the declared-vs-drawn comparison
 - `mock-server/prisma/schema.prisma` — the full data model
 
 ---
@@ -121,13 +124,43 @@ scales with real elapsed days since planting. Press Ctrl+C to stop.
 
 ---
 
+## Plot Boundaries and Map Imagery
+
+A farmer traces their own field on **แปลงของฉัน → ขอบเขตแปลง**: tap to place corners, tap the first
+corner to close, drag to adjust. The saved outline then appears read-only on the dashboard map.
+
+**The drawn area never enters a credit calculation.** Every formula in `credit.js` multiplies
+through `Plot.areaRai`, the figure the farmer declares and which is expected to match their title
+deed. The boundary is supporting evidence, plus a check that warns when the two diverge by more than
+`ThresholdConfig.boundaryDeviationPct` (default 10%, admin-editable). The server also flags when the
+sensor pin falls outside the outline, since a sensor should sit in the field it reports on.
+
+The map needs satellite tiles — street tiles show roads, not field edges, and there is nothing on
+them to trace. It defaults to **Esri World Imagery**, which is free and needs no key, with Esri's
+transparent place-name layer on top. Both URLs are overridable:
+
+```bash
+# frontend/.env.local — leave blank to use the Esri defaults
+VITE_SATELLITE_TILE_URL=
+VITE_SATELLITE_LABELS_TILE_URL=
+```
+
+> **Imagery licensing is unresolved.** Esri's terms are written for non-commercial and ArcGIS use.
+> A commercial carbon platform must settle this before production — see Known Limitations.
+
+---
+
 ## Tests
 
 ```bash
-cd mock-server && npm test     # 32 tests
+cd mock-server && npm test     # 118 tests
 ```
 
 **The frontend has no test framework.** UI changes are verified by hand in a browser.
+
+There is also **no route-level test coverage.** Every module under `mock-server/src/` is unit
+tested, but nothing exercises them assembled behind Express, so a broken import can leave the whole
+suite green while the dashboard returns 500. This has happened.
 
 ---
 
@@ -148,6 +181,18 @@ These are unfinished by design. Don't spend time debugging them.
   in any TGO submission rather than presented as measured fact.
 - **Climate data is supplementary only.** Open-Meteo data drives trend analysis and never enters the
   credit formula — the same rule that applies to gas-sensor ppm readings.
+- **Satellite imagery is not licensed for commercial use.** The default Esri World Imagery basemap
+  is free and keyless, but its terms target non-commercial and ArcGIS use. Before production, switch
+  to Mapbox Satellite (clear commercial terms, needs a key) or GISTDA imagery (most defensible for a
+  Thai TGO submission) via the two env vars above. No code change is required.
+- **Plot routes do not check ownership.** Handlers in `mock-server/src/routes/plots.js` look a plot
+  up by id alone, so any authenticated user who knows a plot id can read its dashboard — and
+  `POST`/`DELETE /pump-events` will *write* to it. The two boundary routes are the exception; they
+  use `findOwnPlot()`. This wants fixing across the whole file in one pass rather than route by
+  route.
+- **`docs/API_ENDPOINTS.md` has drifted.** It is a handoff document for whoever builds the
+  production backend and predates several endpoints, including `pump-events` and `boundary`. Read
+  the route files as the source of truth.
 
 ---
 
@@ -160,3 +205,5 @@ These are unfinished by design. Don't spend time debugging them.
 | Login as `somchai@example.com` fails | Seeded users have no password. Register your own account. |
 | Dashboard is empty, no charts | The plot has no device linked, or the device has no telemetry. Try `npm run simulate`. |
 | CORS errors in the console | `CORS_ORIGIN` in `mock-server/.env` doesn't match the port Vite is actually serving on. |
+| Map is grey, no imagery | No internet, or a custom tile URL is wrong. Esri wants `{z}/{y}/{x}`; most other providers want `{z}/{x}/{y}`, and swapping them loads tiles of the wrong place rather than failing. |
+| Can't draw a boundary — map won't open | The plot has no device linked, so there are no coordinates to centre on. Link one first. |
