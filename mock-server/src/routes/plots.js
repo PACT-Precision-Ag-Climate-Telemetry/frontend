@@ -87,11 +87,20 @@ router.post('/', requireSession, async (req, res) => {
 })
 
 router.get('/', requireSession, async (req, res) => {
-  const plots = await prisma.plot.findMany({ where: { farmerUserId: req.userId } })
+  const plots = await prisma.plot.findMany({
+    where: { farmerUserId: req.userId },
+    include: { device: true },
+  })
+  const thresholds = await getThresholds()
   res.json({
     data: plots.map((p) => ({
       id: p.id, plotName: p.plotName, areaRai: p.areaRai, riceVariety: p.riceVariety,
       status: p.status, deviceId: p.deviceId,
+      // แปลงของฉัน hosts the boundary editor, which needs somewhere to open the map and whatever
+      // is already drawn on it. Both ride along here — this list is already loaded on that screen,
+      // and the alternative is a second round trip per plot for two numbers and a polygon.
+      device: p.device ? { latitude: p.device.latitude, longitude: p.device.longitude } : null,
+      boundary: boundaryPayload(p, p.device, thresholds),
     })),
   })
 })

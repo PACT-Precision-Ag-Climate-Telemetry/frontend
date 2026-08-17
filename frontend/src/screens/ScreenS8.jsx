@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/ui/BottomNav.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
 import AppShell from '../components/layout/AppShell.jsx'
-import { STATUS_COLOR_MAP } from '../components/dashboard/statusColors.js'
+import BoundaryEditor from '../components/BoundaryEditor.jsx'
+import { savePlotBoundary, clearPlotBoundary } from '../api/client.js'
+import { STATUS_COLOR_MAP, STATUS_BG_MAP } from '../components/dashboard/statusColors.js'
 
 const waterLabels = { irr: 'น้ำคลอง', rain: 'น้ำฝน', pump: 'สูบน้ำเอง' }
 const plantLabels = { transplant: 'ปักดำ', direct: 'หว่านน้ำตม' }
@@ -70,6 +72,10 @@ export default function ScreenS8({ showToast }) {
             </div>
           </div>
 
+          {/* Directly under the ไร่ tile it corroborates. The two numbers belong beside each
+              other: one is what the farmer declared, the other is what they can show for it. */}
+          <BoundarySection plot={plot} showToast={showToast} onChanged={refreshPlots} />
+
           <StandardsCard plot={{
             device_id: plot.deviceId, area_rai: plot.areaRai, rice_variety: plot.riceVariety, status: plot.status,
           }} />
@@ -82,6 +88,103 @@ export default function ScreenS8({ showToast }) {
       <BottomNav active="my-plots" />
     </div>
     </AppShell>
+  )
+}
+
+// The farmer's own outline of the field: evidence for the MRV record and a check on the ไร่ figure
+// above, never a replacement for it. The credit calculation reads areaRai and only areaRai.
+//
+// The map is not rendered until they ask for it. Seeing the saved shape is the dashboard's job;
+// this screen is where it gets drawn, and loading 50 kB of Leaflet on every visit to แปลงของฉัน to
+// show a polygon nobody came here to look at would undo the bundle work outright.
+function BoundarySection({ plot, showToast, onChanged }) {
+  const [editing, setEditing] = useState(false)
+  const b = plot.boundary
+
+  async function handleSave(geoJson) {
+    const saved = await savePlotBoundary(plot.id, geoJson)
+    await onChanged()
+    setEditing(false)
+    showToast?.(`บันทึกขอบเขตแล้ว ${saved.areaRai} ไร่`)
+  }
+
+  async function handleClear() {
+    await clearPlotBoundary(plot.id)
+    await onChanged()
+    setEditing(false)
+    showToast?.('ลบขอบเขตแล้ว')
+  }
+
+  return (
+    <div className="bg-white rounded-[20px] p-4 mb-3.5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="text-sm font-extrabold text-on-surface">ขอบเขตแปลง</div>
+        {!editing && (
+          <button onClick={() => setEditing(true)} className="min-h-[44px] px-4 text-sm font-extrabold text-primary underline underline-offset-4">
+            {b ? 'แก้ไข' : 'วาดขอบเขต'}
+          </button>
+        )}
+      </div>
+
+      {editing ? (
+        <>
+          <BoundaryEditor
+            device={plot.device}
+            initialGeoJson={b?.geoJson ?? null}
+            declaredAreaRai={plot.areaRai}
+            maxDeviationPct={b?.maxDeviationPct ?? 10}
+            onSave={handleSave}
+            onClear={handleClear}
+          />
+          <button onClick={() => setEditing(false)} className="w-full min-h-[44px] mt-2 text-sm font-bold text-on-surf-var">
+            ยกเลิก
+          </button>
+        </>
+      ) : b ? (
+        <BoundarySummary boundary={b} declaredAreaRai={plot.areaRai} />
+      ) : (
+        <div className="text-sm text-on-surf-var">
+          ยังไม่ได้วาด — ขอบเขตที่วาดไว้ใช้เป็นหลักฐานประกอบการตรวจสอบ ไม่ได้ใช้คำนวณเครดิต
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BoundarySummary({ boundary, declaredAreaRai }) {
+  const exceeds = boundary.exceedsThreshold
+  const dev = boundary.deviationPct
+
+  return (
+    <div>
+      <div className="flex items-baseline gap-2">
+        <span className="text-2xl font-extrabold text-primary tabular-nums leading-none">{boundary.areaRai}</span>
+        <span className="text-2xs text-on-surf-var">ไร่จากรูปที่วาด · กรอกไว้ {declaredAreaRai} ไร่</span>
+      </div>
+
+      {dev != null && (
+        <div
+          className="inline-flex items-center rounded-2xl px-3 py-1.5 mt-2 text-2xs font-extrabold"
+          style={{
+            color: exceeds ? STATUS_COLOR_MAP.orange : STATUS_COLOR_MAP.green,
+            background: exceeds ? STATUS_BG_MAP.orange : STATUS_BG_MAP.green,
+          }}
+        >
+          {exceeds
+            ? `ต่างกัน ${dev > 0 ? '+' : ''}${dev.toFixed(0)}% — ตรวจสอบว่าเลขไหนถูก`
+            : 'ตรงกับที่กรอกไว้'}
+        </div>
+      )}
+
+      {/* Only when we actually checked. sensorInside is null for a device with no coordinates,
+          and accusing a farmer of a bad drawing over an unlocated device would be the wrong
+          conversation entirely. */}
+      {boundary.sensorInside === false && (
+        <div className="text-2xs mt-2" style={{ color: STATUS_COLOR_MAP.orange }}>
+          หมุดเซ็นเซอร์อยู่นอกขอบเขตที่วาด — เซ็นเซอร์ควรอยู่ในแปลงที่วัด
+        </div>
+      )}
+    </div>
   )
 }
 
