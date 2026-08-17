@@ -1,24 +1,44 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { OnboardingProvider } from './state/OnboardingContext.jsx'
 import { AuthProvider, useAuth } from './state/AuthContext.jsx'
 import Toast, { useToast } from './components/ui/Toast.jsx'
+
+// Eager: the returning farmer's whole path. They open the app, land on login, and go straight to
+// one plot's dashboard — those two screens must not cost a network round trip to appear, so they
+// stay in the main chunk. SelectPlot joins them because it sits on that same path for anyone with
+// more than one plot, and it is small enough that splitting it would buy a round trip and nothing
+// else.
 import Login from './screens/Login.jsx'
 import SelectPlot from './screens/SelectPlot.jsx'
-import ScreenS1 from './screens/ScreenS1.jsx'
-import ScreenBaseline from './screens/ScreenBaseline.jsx'
-import ScreenS2 from './screens/ScreenS2.jsx'
-import ScreenS3 from './screens/ScreenS3.jsx'
-import ScreenS4 from './screens/ScreenS4.jsx'
-import ScreenS5 from './screens/ScreenS5.jsx'
 import ScreenS6 from './screens/ScreenS6.jsx'
-import ScreenS7 from './screens/ScreenS7.jsx'
-import ScreenS8 from './screens/ScreenS8.jsx'
-import AdminDashboard from './screens/AdminDashboard.jsx'
+
+// Lazy: everything a farmer either walks through once per plot or never opens at all. The
+// registration wizard is a one-time sequence — each step's chunk arrives while they are still
+// reading the step before it — and AdminDashboard is a route farmers cannot reach, so its code has
+// no business in their download.
+const ScreenS1 = lazy(() => import('./screens/ScreenS1.jsx'))
+const ScreenBaseline = lazy(() => import('./screens/ScreenBaseline.jsx'))
+const ScreenS2 = lazy(() => import('./screens/ScreenS2.jsx'))
+const ScreenS3 = lazy(() => import('./screens/ScreenS3.jsx'))
+const ScreenS4 = lazy(() => import('./screens/ScreenS4.jsx'))
+const ScreenS5 = lazy(() => import('./screens/ScreenS5.jsx'))
+const ScreenS7 = lazy(() => import('./screens/ScreenS7.jsx'))
+const ScreenS8 = lazy(() => import('./screens/ScreenS8.jsx'))
+const AdminDashboard = lazy(() => import('./screens/AdminDashboard.jsx'))
+
+// One waiting state for both kinds of wait. A route that is still fetching its chunk and a route
+// still checking the session look identical to the person holding the phone, so they should look
+// identical on screen — a second, differently-worded spinner would only make one wait feel like
+// two.
+function RouteLoading({ message = 'กำลังโหลด...' }) {
+  return <div className="flex items-center justify-center h-full text-on-surf-var text-sm">{message}</div>
+}
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
-  if (loading) return <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังตรวจสอบเซสชัน...</div>
+  if (loading) return <RouteLoading message="กำลังตรวจสอบเซสชัน..." />
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />
   if (user.role === 'admin' && location.pathname !== '/admin') return <Navigate to="/admin" replace />
   return children
@@ -26,7 +46,7 @@ function ProtectedRoute({ children }) {
 
 function AdminRoute({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังตรวจสอบเซสชัน...</div>
+  if (loading) return <RouteLoading message="กำลังตรวจสอบเซสชัน..." />
   if (!user) return <Navigate to="/login" replace />
   if (user.role !== 'admin') return <Navigate to="/" replace />
   return children
@@ -34,7 +54,7 @@ function AdminRoute({ children }) {
 
 function RootRedirect() {
   const { user, loading, plots } = useAuth()
-  if (loading) return <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังตรวจสอบเซสชัน...</div>
+  if (loading) return <RouteLoading message="กำลังตรวจสอบเซสชัน..." />
   if (!user) return <Navigate to="/login" replace />
   if (user.role === 'admin') return <Navigate to="/admin" replace />
   if (plots.length === 1) return <Navigate to={`/dashboard/${plots[0].id}`} replace />
@@ -54,22 +74,24 @@ function AppInner() {
   const usesPlainWrapper = isAdminPath || isAppPath || isWizardPath
 
   const routes = (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/" element={<RootRedirect />} />
-      <Route path="/register/step-1" element={<ProtectedRoute><ScreenS1 showToast={showToast} /></ProtectedRoute>} />
-      <Route path="/register/baseline" element={<ProtectedRoute><ScreenBaseline showToast={showToast} /></ProtectedRoute>} />
-      <Route path="/register/step-2" element={<ProtectedRoute><ScreenS2 showToast={showToast} /></ProtectedRoute>} />
-      <Route path="/register/step-3" element={<ProtectedRoute><ScreenS3 showToast={showToast} /></ProtectedRoute>} />
-      <Route path="/register/step-4" element={<ProtectedRoute><ScreenS4 showToast={showToast} /></ProtectedRoute>} />
-      <Route path="/register/step-5" element={<ProtectedRoute><ScreenS5 showToast={showToast} /></ProtectedRoute>} />
-      <Route path="/select-plot" element={<ProtectedRoute><SelectPlot /></ProtectedRoute>} />
-      <Route path="/dashboard/:plotId" element={<ProtectedRoute><ScreenS6 showToast={showToast} /></ProtectedRoute>} />
-      <Route path="/milestones" element={<ProtectedRoute><ScreenS7 showToast={showToast} /></ProtectedRoute>} />
-      <Route path="/my-plots" element={<ProtectedRoute><ScreenS8 showToast={showToast} /></ProtectedRoute>} />
-      <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<RouteLoading />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<RootRedirect />} />
+        <Route path="/register/step-1" element={<ProtectedRoute><ScreenS1 showToast={showToast} /></ProtectedRoute>} />
+        <Route path="/register/baseline" element={<ProtectedRoute><ScreenBaseline showToast={showToast} /></ProtectedRoute>} />
+        <Route path="/register/step-2" element={<ProtectedRoute><ScreenS2 showToast={showToast} /></ProtectedRoute>} />
+        <Route path="/register/step-3" element={<ProtectedRoute><ScreenS3 showToast={showToast} /></ProtectedRoute>} />
+        <Route path="/register/step-4" element={<ProtectedRoute><ScreenS4 showToast={showToast} /></ProtectedRoute>} />
+        <Route path="/register/step-5" element={<ProtectedRoute><ScreenS5 showToast={showToast} /></ProtectedRoute>} />
+        <Route path="/select-plot" element={<ProtectedRoute><SelectPlot /></ProtectedRoute>} />
+        <Route path="/dashboard/:plotId" element={<ProtectedRoute><ScreenS6 showToast={showToast} /></ProtectedRoute>} />
+        <Route path="/milestones" element={<ProtectedRoute><ScreenS7 showToast={showToast} /></ProtectedRoute>} />
+        <Route path="/my-plots" element={<ProtectedRoute><ScreenS8 showToast={showToast} /></ProtectedRoute>} />
+        <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 
   // Every named route now provides its own desktop layout: admin and the farmer app
