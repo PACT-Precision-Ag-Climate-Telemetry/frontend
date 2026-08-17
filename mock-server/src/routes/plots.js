@@ -7,8 +7,52 @@ import { getThresholds } from '../thresholds.js'
 import { computeAdvisory } from '../advisory.js'
 import { computeClimateAnalysis } from '../climate.js'
 import { computeForecast, undoablePumpId } from '../forecast.js'
+import { validateBoundary, compareArea, pointInPolygon } from '../boundary.js'
 
 const router = Router()
+
+// Scoped by owner as well as id. The read routes in this file look plots up by id alone, which is
+// a gap worth closing across all of them in one pass — but a route that WRITES to another farmer's
+// evidence record should not be added to the pile while that is outstanding.
+async function findOwnPlot(req) {
+  const plot = await prisma.plot.findUnique({ where: { id: req.params.plotId } })
+  if (!plot || plot.farmerUserId !== req.userId) return null
+  return plot
+}
+
+// The sensor should sit in the field it reports on. Null rather than false when the device has no
+// coordinates to check — "we looked and it is outside" and "there was nothing to look at" lead to
+// different messages, and collapsing them would have the UI accuse a farmer of a bad drawing when
+// the real problem is an unlocated device.
+function sensorInsideBoundary(geoJson, device) {
+  if (!device || device.latitude == null || device.longitude == null) return null
+  return pointInPolygon([device.longitude, device.latitude], geoJson.coordinates[0])
+}
+
+// Everything the UI needs about a saved outline, or null when nothing has been drawn.
+//
+// maxDeviationPct is repeated here rather than read from awd.thresholdsCm: that object now carries
+// this percentage too, but its name promises centimetres, and a caller reaching into it for a
+// percentage would be relying on a lie the field name tells.
+function boundaryPayload(plot, device, thresholds) {
+  if (!plot.boundaryGeoJson || plot.boundaryAreaRai == null) return null
+
+  const geoJson = JSON.parse(plot.boundaryGeoJson)
+  const { deviationPct, exceeds } = compareArea(
+    plot.areaRai, plot.boundaryAreaRai, thresholds.boundaryDeviationPct,
+  )
+
+  return {
+    geoJson,
+    areaRai: Number(plot.boundaryAreaRai.toFixed(2)),
+    declaredAreaRai: plot.areaRai,
+    deviationPct: deviationPct == null ? null : Number(deviationPct.toFixed(1)),
+    exceedsThreshold: exceeds,
+    maxDeviationPct: thresholds.boundaryDeviationPct,
+    sensorInside: sensorInsideBoundary(geoJson, device),
+    updatedAt: plot.boundaryUpdatedAt,
+  }
+}
 
 router.post('/', requireSession, async (req, res) => {
   const b = req.body
@@ -265,6 +309,9 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       advisory,
       climate,
       forecast,
+      // Null until the farmer draws one. Kept beside areaRai above rather than folded into it —
+      // the credit figures on this same payload are computed from areaRai and nothing else.
+      boundary: boundaryPayload(plot, device, thresholds),
       pump: {
         lastPumpAt: lastPump?.occurredAt ?? null,
         // Compared on the device's own calendar day, matching how chartDays buckets readings.
@@ -329,6 +376,45 @@ router.delete('/:plotId/pump-events/:eventId', requireSession, async (req, res) 
     where: { id: req.params.eventId, plotId: req.params.plotId },
   })
   if (count === 0) return res.status(404).json({ message: 'ไม่พบรายการสูบน้ำนี้' })
+  res.status(204).end()
+})
+
+// The farmer's own outline of the field. Two things this deliberately does NOT do: it does not
+// touch plot.areaRai, and it does not accept an area from the client. The area is recomputed here
+// from the submitted geometry every time, because it is the figure a verifier will read as
+// evidence — a client-supplied number would be a claim wearing a measurement's clothes.
+router.put('/:plotId/boundary', requireSession, async (req, res) => {
+  const plot = await findOwnPlot(req)
+  if (!plot) return res.status(404).json({ message: 'ไม่พบข้อมูลแปลงนา' })
+
+  const result = validateBoundary(req.body?.geoJson)
+  if (!result.ok) return res.status(400).json({ message: result.error })
+
+  const updated = await prisma.plot.update({
+    where: { id: plot.id },
+    data: {
+      boundaryGeoJson: JSON.stringify(req.body.geoJson),
+      boundaryAreaRai: result.areaRai,
+      boundaryUpdatedAt: new Date(),
+    },
+  })
+
+  const device = plot.deviceId ? await prisma.device.findUnique({ where: { id: plot.deviceId } }) : null
+  const thresholds = await getThresholds()
+  res.json({ data: boundaryPayload(updated, device, thresholds) })
+})
+
+// Clearing is not the same as redrawing — redrawing is another PUT. This exists so a farmer who
+// realises the outline is wrong can take it back rather than leave a shape they don't stand behind
+// sitting in the record as evidence.
+router.delete('/:plotId/boundary', requireSession, async (req, res) => {
+  const plot = await findOwnPlot(req)
+  if (!plot) return res.status(404).json({ message: 'ไม่พบข้อมูลแปลงนา' })
+
+  await prisma.plot.update({
+    where: { id: plot.id },
+    data: { boundaryGeoJson: null, boundaryAreaRai: null, boundaryUpdatedAt: null },
+  })
   res.status(204).end()
 })
 
