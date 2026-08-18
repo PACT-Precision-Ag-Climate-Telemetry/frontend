@@ -39,7 +39,9 @@ export default function ScreenS8({ showToast }) {
   }
 
   const plot = selectedPlot
-  const farmerName = user?.name || ''
+  // Falls through to the email rather than to nothing: accounts that skipped the optional name
+  // at signup have none, and a profile card with an empty heading reads as a loading failure.
+  const farmerName = user?.name || user?.email || ''
 
   return (
     <AppShell navItems={NAV_ITEMS(navigate)} activeKey="my-plots" brandTitle="AgriCarbon" showMobileNav={false}>

@@ -82,7 +82,11 @@ export default function Login() {
     setLoading(true)
     setError('')
     try {
-      await registerWithEmail({ email: regEmail, password: regPassword, name: regName || regEmail })
+      // Blank stays blank. This used to fall back to regEmail, which wrote an address into a
+      // column that means "this person's name" — and user.name is read back as a name all over
+      // the app, so every account that skipped the optional field ended up introduced to itself
+      // by its own email address.
+      await registerWithEmail({ email: regEmail, password: regPassword, name: regName.trim() })
       navigate('/', { replace: true })
     } catch (err) {
       setError(err.message)

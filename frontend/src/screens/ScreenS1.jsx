@@ -38,12 +38,17 @@ export default function ScreenS1({ showToast }) {
           <div className="card">
             <div className="field">
               <label>ชื่อ-นามสกุล</label>
+              {/* The placeholder is always the instruction. It used to fall back to user.name,
+                  which for an email/password signup IS the email address — so a field asking for
+                  a Thai full name suggested "fem@gmail.com" as the answer. A placeholder showing
+                  a value you would still have to retype earns nothing even when that value is a
+                  real name. */}
               <input
                 className="input-base"
                 type="text"
                 value={state.name}
                 onChange={(e) => update('name', e.target.value)}
-                placeholder={user?.name || 'ระบุชื่อและนามสกุล'}
+                placeholder="ระบุชื่อและนามสกุล"
               />
             </div>
             {user?.email && (
