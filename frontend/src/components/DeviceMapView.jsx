@@ -7,7 +7,7 @@ import 'leaflet/dist/leaflet.css'
 // Satellite, not streets. This map used to draw standard OSM tiles, which show roads and show no
 // land at all: a farmer looking for their own paddy saw an expressway interchange and a few sois,
 // with nothing on screen that corresponds to a field edge. See mapTiles.js for the licensing note.
-import { SATELLITE_URL, LABELS_URL, SATELLITE_ATTRIBUTION, MAX_ZOOM } from './mapTiles.js'
+import { SATELLITE_URL, LABELS_URL, SATELLITE_ATTRIBUTION, MAX_ZOOM, MAX_NATIVE_ZOOM } from './mapTiles.js'
 import { toLatLngs } from './geoArea.js'
 import { WATER_STRONG } from './dashboard/statusColors.js'
 
@@ -37,8 +37,8 @@ export default function DeviceMapView({ located, height, zoom, boundaryGeoJson =
   return (
     <div className="rounded-2xl overflow-hidden border-[1.5px] border-surf-var" style={{ height }}>
       <MapContainer center={[located[0].latitude, located[0].longitude]} zoom={zoom} maxZoom={MAX_ZOOM} style={{ height: '100%', width: '100%' }}>
-        <TileLayer attribution={SATELLITE_ATTRIBUTION} url={SATELLITE_URL} maxZoom={MAX_ZOOM} />
-        <TileLayer url={LABELS_URL} maxZoom={MAX_ZOOM} />
+        <TileLayer attribution={SATELLITE_ATTRIBUTION} url={SATELLITE_URL} maxZoom={MAX_ZOOM} maxNativeZoom={MAX_NATIVE_ZOOM} />
+        <TileLayer url={LABELS_URL} maxZoom={MAX_ZOOM} maxNativeZoom={MAX_NATIVE_ZOOM} />
         {/* Same white casing over a translucent fill as the editor draws, so the shape a farmer
             saved is the shape they recognise here. */}
         {boundary && boundary.length >= 3 && (

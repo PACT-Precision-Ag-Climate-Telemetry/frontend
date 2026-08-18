@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useCallback } from 'react'
 import { MapContainer, TileLayer, Polygon, Polyline, Marker, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { SATELLITE_URL, LABELS_URL, SATELLITE_ATTRIBUTION, MAX_ZOOM } from './mapTiles.js'
+import { SATELLITE_URL, LABELS_URL, SATELLITE_ATTRIBUTION, MAX_ZOOM, MAX_NATIVE_ZOOM } from './mapTiles.js'
 import { areaRaiOf, toGeoJsonPolygon, toLatLngs } from './geoArea.js'
 import { STATUS_COLOR_MAP, STATUS_BG_MAP, WATER_STRONG } from './dashboard/statusColors.js'
 
@@ -162,8 +162,8 @@ export default function BoundaryEditorView({
     <div>
       <div className="rounded-2xl overflow-hidden border-[1.5px] border-surf-var h-[420px] md:h-[520px]">
         <MapContainer center={center} zoom={zoom} maxZoom={MAX_ZOOM} style={{ height: '100%', width: '100%' }}>
-          <TileLayer attribution={SATELLITE_ATTRIBUTION} url={SATELLITE_URL} maxZoom={MAX_ZOOM} />
-          <TileLayer url={LABELS_URL} maxZoom={MAX_ZOOM} />
+          <TileLayer attribution={SATELLITE_ATTRIBUTION} url={SATELLITE_URL} maxZoom={MAX_ZOOM} maxNativeZoom={MAX_NATIVE_ZOOM} />
+          <TileLayer url={LABELS_URL} maxZoom={MAX_ZOOM} maxNativeZoom={MAX_NATIVE_ZOOM} />
           <MapClicks enabled={!closed} onAdd={addVertex} />
 
           {/* White casing over a translucent fill — the standard way to keep a boundary legible on
