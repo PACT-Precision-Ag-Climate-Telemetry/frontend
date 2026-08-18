@@ -63,7 +63,11 @@ export default function ScreenS1({ showToast }) {
                   <div className="loc-pin-icon">📍</div>
                   <div>
                     <div className="loc-name">{locName}</div>
-                    <div className="loc-sensor-id"><span className="live-dot" /><span>ลาดกระบัง, กรุงเทพฯ</span></div>
+                    {/* The tambon, not a second copy of the line above. This was hardcoded to
+                        "ลาดกระบัง, กรุงเทพฯ" — the same two fields locName already renders from
+                        state, frozen at the old default, so picking another province updated the
+                        line above and left this one contradicting it. */}
+                    <div className="loc-sensor-id"><span className="live-dot" /><span>ตำบล{state.tambon}</span></div>
                   </div>
                 </div>
                 <div className="loc-footer">
