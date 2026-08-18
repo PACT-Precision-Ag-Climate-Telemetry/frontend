@@ -5,9 +5,13 @@ const DRAFT_KEY = 'agricarbon_draft'
 
 const initialState = {
   name: '',
-  province: 'กรุงเทพฯ',
-  amphoe: 'ลาดกระบัง',
-  tambon: 'ลาดกระบัง',
+  // Suphanburi, to agree with the rest of the app: every amphoe and tambon offered in
+  // sheetData.js is in that province, and its rice varieties are the Suphanburi ones. The old
+  // default was Bangkok's Lat Krabang, which appeared in no dropdown here and put the demo plot
+  // on an expressway once the map switched to satellite imagery.
+  province: 'สุพรรณบุรี',
+  amphoe: 'สามชุก',
+  tambon: 'หนองผักนาก',
   baselineWaterMgmt: 'continuous_flooding',
   baselinePreSeasonWater: 'no_flood_lt_180d_or_short',
   baselineOrganicMaterial: 'none',

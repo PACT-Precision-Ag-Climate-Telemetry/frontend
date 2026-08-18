@@ -16,6 +16,10 @@ async function main() {
     },
   })
 
+  // Coordinates sit in real paddy in Sam Chuk, Suphanburi — the province every dropdown in
+  // ScreenS1 and every rice variety in sheetData.js already assumes. They used to point at
+  // Bangkok, so the dashboard's satellite map opened on expressways and rooftops: fine while the
+  // map only placed a pin, wrong now that a farmer is asked to trace a field boundary on it.
   const device = await prisma.device.upsert({
     where: { id: 'device-demo-0001' },
     update: {},
@@ -23,8 +27,8 @@ async function main() {
       id: 'device-demo-0001',
       modelName: 'ESP32-S3-SIM7670G-4G',
       version: '1.0.0',
-      latitude: 13.7278,
-      longitude: 100.7773,
+      latitude: 14.7318,
+      longitude: 100.0712,
       mcc: 520,
       mnc: 3,
       sensorOffsetCm: 15.0,
@@ -49,8 +53,8 @@ async function main() {
       id: 'device-demo-0002',
       modelName: 'ESP32-S3-SIM7670G-4G',
       version: '1.0.0',
-      latitude: 13.7381,
-      longitude: 100.5231,
+      latitude: 14.7310,
+      longitude: 100.0740,
       mcc: 520,
       mnc: 3,
       sensorOffsetCm: 15.0,
