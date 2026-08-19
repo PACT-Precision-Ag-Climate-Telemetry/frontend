@@ -48,6 +48,9 @@ export default function ChartSection({
 
 function Legend({ color, rainData, forecastData, variant }) {
   if (!rainData && !(forecastData?.length > 0)) return null
+  // The weather series always trails the sensor series by a day; this checks rather than assumes,
+  // so the note disappears by itself if a provider ever supplies today as an observation.
+  const rainEndsBeforeToday = rainData?.length > 0 && rainData[rainData.length - 1]?.value == null
   const isLine = variant === 'line'
   return (
     <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-surf-var flex-wrap">
@@ -58,7 +61,13 @@ function Legend({ color, rainData, forecastData, variant }) {
         <>
           <div className={isLine ? 'w-3.5 h-0 border-t-2 ml-2' : 'w-2.5 h-2.5 rounded-sm ml-2'}
             style={isLine ? { borderColor: RAIN } : { background: RAIN }} />
-          <span className="text-2xs text-on-surf-var">ฝน (มม.)</span>
+          {/* Says why the rain line stops a day short of the water line. It is not missing data:
+              climate.js refuses today's precipitation_sum because Open-Meteo counts today as a
+              forecast day, so that figure is a whole-day projection including hours that have not
+              happened. Without this the shorter line reads as a bug — it was reported as one. */}
+          <span className="text-2xs text-on-surf-var">
+            ฝน (มม.){rainEndsBeforeToday && <span className="opacity-70"> · ถึงเมื่อวาน</span>}
+          </span>
         </>
       )}
       {forecastData?.length > 0 && (
