@@ -6,7 +6,7 @@ import AppShell from '../components/layout/AppShell.jsx'
 import BoundaryEditor from '../components/BoundaryEditor.jsx'
 import { savePlotBoundary, clearPlotBoundary } from '../api/client.js'
 import { STATUS_COLOR_MAP, STATUS_BG_MAP } from '../components/dashboard/statusColors.js'
-import BrandMark from '../components/BrandMark.jsx'
+import { BRAND_NAME } from '../brand.js'
 
 const waterLabels = { irr: 'น้ำคลอง', rain: 'น้ำฝน', pump: 'สูบน้ำเอง' }
 const plantLabels = { transplant: 'ปักดำ', direct: 'หว่านน้ำตม' }
@@ -48,7 +48,7 @@ export default function ScreenS8({ showToast }) {
     <AppShell navItems={NAV_ITEMS(navigate)} activeKey="my-plots" showMobileNav={false}>
       <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
         <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
-        <BrandMark size={32} />
+        <div className="text-lg font-extrabold text-primary">{BRAND_NAME}</div>
         <div className="text-xs font-bold text-on-surf-var truncate max-w-[45%] text-right">{plot.plotName}</div>
       </div>
 

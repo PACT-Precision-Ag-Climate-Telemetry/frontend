@@ -5,7 +5,7 @@ import { useAuth } from '../state/AuthContext.jsx'
 import { getDashboard, getMilestones, recordMilestone } from '../api/client.js'
 import ErrorState from '../components/ui/ErrorState.jsx'
 import AppShell from '../components/layout/AppShell.jsx'
-import BrandMark from '../components/BrandMark.jsx'
+import { BRAND_NAME } from '../brand.js'
 
 const NAV_ITEMS = (navigate) => [
   { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
@@ -107,7 +107,7 @@ export default function ScreenS7({ showToast }) {
     <AppShell navItems={NAV_ITEMS(navigate)} activeKey="milestones" showMobileNav={false}>
       <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
         <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
-          <BrandMark size={32} />
+          <div className="text-lg font-extrabold text-primary">{BRAND_NAME}</div>
           <div className="text-sm font-bold text-on-surf-var">นาปี 2569</div>
         </div>
 
