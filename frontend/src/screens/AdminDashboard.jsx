@@ -150,6 +150,7 @@ const THRESHOLD_FIELDS = [
   { key: 'criticalDry', label: 'เกณฑ์แห้งวิกฤต (criticalDry)', hint: 'ซม. ใต้ผิวดิน' },
   { key: 'prepareBufferCm', label: 'ระยะเตือนล่วงหน้า (prepareBufferCm)', hint: 'ซม. ก่อนถึงเกณฑ์ AWD ที่จะเริ่มเตือน "ควรเตรียมให้น้ำ"' },
   { key: 'rainEffectivenessK', label: 'สัดส่วนฝนที่กลายเป็นน้ำขัง (k)', hint: '0–1 · FAO ระบุช่วง 0.5–0.8 สำหรับนาข้าว · ขึ้นกับความสูงคันนา' },
+  { key: 'boundaryDeviationPct', label: 'เกณฑ์ความต่างของพื้นที่ (boundaryDeviationPct)', hint: '% ที่พื้นที่จากขอบเขตที่วาดต่างจากที่เกษตรกรกรอกได้ ก่อนระบบจะเตือน' },
 ]
 
 function validateThresholds(v) {
@@ -158,6 +159,9 @@ function validateThresholds(v) {
   }
   if (!(v.prepareBufferCm > 0)) return 'ระยะเตือนล่วงหน้าต้องมากกว่า 0'
   if (!(v.rainEffectivenessK > 0 && v.rainEffectivenessK <= 1)) return 'ค่า k ต้องอยู่ระหว่าง 0 ถึง 1'
+  // Mirrors the server's own bound. A tolerance nothing can exceed is the cross-check deleted,
+  // which should be done by removing the warning rather than hiding it behind a large number.
+  if (!(v.boundaryDeviationPct > 0 && v.boundaryDeviationPct <= 100)) return 'เกณฑ์ความต่างของพื้นที่ต้องอยู่ระหว่าง 0 ถึง 100 เปอร์เซ็นต์'
   return null
 }
 
@@ -201,8 +205,8 @@ function ThresholdEditor() {
   if (!values) return null
 
   return (
-    <div className="max-w-md">
-      <div className="text-xs font-bold text-on-surf-var mb-3">
+    <div>
+      <div className="text-xs font-bold text-on-surf-var mb-3 max-w-3xl">
         ค่าเหล่านี้ใช้คำนวณหมวดหมู่การจัดการน้ำ (เครดิต) และคำแนะนำการให้น้ำทั้งระบบ — แก้ด้วยความระมัดระวัง
       </div>
       {error && (
@@ -211,9 +215,12 @@ function ThresholdEditor() {
       {saved && (
         <div className="bg-suc-cont border-[1.5px] border-success rounded-2xl p-3.5 mb-3.5 text-sm font-bold text-success">บันทึกเกณฑ์สำเร็จ</div>
       )}
-      <div className="bg-white rounded-[20px] p-4" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
+      {/* A grid, not a stack. Eight number fields in a single 448px column left two thirds of the
+          page empty beside them and pushed the save button below the fold on a laptop. */}
+      <div className="bg-white rounded-[20px] p-5" style={{ boxShadow: '0 2px 12px rgba(0,0,0,.06)' }}>
+        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
         {THRESHOLD_FIELDS.map((f) => (
-          <div key={f.key} className="mb-3.5 last:mb-0">
+          <div key={f.key}>
             <label className="text-xs font-bold text-on-surface mb-1 block">{f.label}</label>
             <input
               type="number"
@@ -225,10 +232,11 @@ function ThresholdEditor() {
             <div className="text-2xs text-on-surf-var mt-1">{f.hint}</div>
           </div>
         ))}
+        </div>
         <button
           onClick={handleSave}
           disabled={saving}
-          className="w-full h-11 rounded-2xl bg-primary text-white text-sm font-extrabold cursor-pointer disabled:opacity-50 mt-1"
+          className="w-full sm:w-56 sm:ml-auto sm:block h-11 rounded-2xl bg-primary text-white text-sm font-extrabold cursor-pointer disabled:opacity-50 mt-5"
         >
           {saving ? 'กำลังบันทึก...' : 'บันทึกเกณฑ์'}
         </button>
