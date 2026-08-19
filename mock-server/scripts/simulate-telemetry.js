@@ -69,11 +69,27 @@ const seasonDays = args.seasonDays == null ? null : Number(args.seasonDays)
 // a "prev" to compare against.
 const LEVEL_PATTERN_CM = [5, 5, -16, -16, 5, 5, -16, -16, 5, 5, -16, -16, 5, 5]
 
+// CH4 used to be `1.5 + Math.random() * 3` — a number with no relationship to the water level in
+// the same row. On a dashboard for a product whose entire premise is that draining a paddy cuts
+// methane, that produced charts showing methane at its highest on the day the field was driest,
+// which is the opposite of what AWD does.
+//
+// So the gas readings follow the water now. This is illustrative, not calibrated: a real MQ-4
+// reads ambient concentration and is far noisier than this, and standing rule 1 is untouched —
+// ppm still reaches no credit calculation anywhere. It only stops the demo data from arguing
+// against the thing it is demonstrating.
+//
+// wetness runs 0 at a well-drained -18cm to 1 at the surface and above. Methane rises with it
+// (flooded soil is anaerobic); CO2 moves the other way, since drained soil respires aerobically —
+// the trade AWD actually makes, and worth seeing rather than hiding.
+const wetnessOf = (levelCm) => Math.max(0, Math.min(1, (levelCm + 18) / 24))
+
 function telemetryFor(deviceId, levelCm, sensorOffsetCm, createdAt) {
+  const wetness = wetnessOf(levelCm)
   return {
     deviceId,
-    carbonDioxideLevel: 400 + Math.random() * 60,
-    methaneLevel: 1.5 + Math.random() * 3,
+    carbonDioxideLevel: 410 + 45 * (1 - wetness) + Math.random() * 20,
+    methaneLevel: 1.8 + 3.7 * wetness + (Math.random() - 0.5) * 0.5,
     waterLevel: sensorOffsetCm - levelCm, // raw distance the sensor would report
     soilMoistureLevel: levelCm >= 0 ? 70 + Math.random() * 15 : 30 + Math.random() * 15,
     batteryLevel: 80,
