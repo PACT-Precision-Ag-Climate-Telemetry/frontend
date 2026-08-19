@@ -124,14 +124,26 @@ function Forecast({ forecast, advisoryReason, color }) {
 
   const isDrying = forecast.phase === 'drying'
   const horizon = forecast.horizonDays
-  const days = (n) => (n > horizon ? `>${horizon} วัน` : `${Number(n).toFixed(1)} วัน`)
+  // Below a day, a decimal fraction of a day is a unit conversion the reader has to do in their
+  // head while standing in a field: 0.6 วัน is fourteen hours, and nobody reads it that way. Under
+  // one day this switches to hours, which is the number they can act on directly. A day and over
+  // stays in days — half a day is something people handle, and "36 ชั่วโมง" is worse than "1.5 วัน".
+  //
+  // Rounded to the whole hour and no finer. The figure is a least-squares slope over seven daily
+  // points gated at R² >= 0.7; it supports "about fourteen hours", never "14.4".
+  const eta = (n) => {
+    if (n > horizon) return `>${horizon} วัน`
+    if (n >= 1) return `${Number(n).toFixed(1)} วัน`
+    const hours = Math.round(n * 24)
+    return hours < 1 ? 'ไม่ถึง 1 ชั่วโมง' : `${hours} ชั่วโมง`
+  }
   const target = isDrying ? 'ถึงเกณฑ์ AWD' : 'ถึงเกณฑ์น้ำท่วม'
 
   const noRainColor = STATUS_COLOR_MAP.yellow
   const withRainColor = STATUS_COLOR_MAP.green
 
   const left = isDrying
-    ? { value: forecast.daysToAwdNoRain == null ? '—' : days(forecast.daysToAwdNoRain) }
+    ? { value: forecast.daysToAwdNoRain == null ? '—' : eta(forecast.daysToAwdNoRain) }
     : { value: 'ไม่เสี่ยงขาดน้ำ' }
 
   let right
@@ -139,10 +151,10 @@ function Forecast({ forecast, advisoryReason, color }) {
     right = { value: '—', sub: 'ดึงพยากรณ์ไม่สำเร็จ' }
   } else if (isDrying) {
     const d = forecast.daysToAwdWithRain
-    right = { value: d == null ? `>${horizon} วัน` : days(d) }
+    right = { value: d == null ? `>${horizon} วัน` : eta(d) }
   } else {
     const d = forecast.daysToFloodWithRain
-    right = { value: d == null ? `>${horizon} วัน` : days(d) }
+    right = { value: d == null ? `>${horizon} วัน` : eta(d) }
   }
 
   // drainRateCmPerDay is negative while drying and positive while flooding (see the phase comment
