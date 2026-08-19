@@ -28,6 +28,9 @@ const AXIS = '#c8d5cc' // outline-var
 const SURFACE_LINE = '#5c655f' // outline — the soil surface datum
 const ALERT = '#c0392b' // error — the AWD threshold
 const RAIN = '#93c5fd' // the original light blue — a hue AND value step away from the level line
+// The rain line can be pale because it is a graphical element judged at 3:1. Its axis text cannot:
+// #93c5fd on white is about 2:1, so the numbers beside the right-hand axis were barely there.
+const RAIN_INK = '#0369a1' // 5.9:1 on white — the same readable blue the rest of the app uses
 const WATER_NEG = '#ef4444' // bar variant only, unchanged
 
 export default function ChartSection({
@@ -232,10 +235,10 @@ function LinePlot({ data, color, thresholds, rainData, forecastData, unit }) {
         </g>
       ))}
       {rainData && rainVals.length > 0 && (
-        <g fill={RAIN} opacity="1">
+        <g fill={RAIN_INK}>
           <text x={W - PAD_R + 4} y={rainYOf(rainMax) + 2.5} fontSize="6">{rainMax.toFixed(0)}</text>
           <text x={W - PAD_R + 4} y={rainYOf(0) + 2.5} fontSize="6">0</text>
-          <text x={W - PAD_R + 4} y={PAD_T - 4} fontSize="5.5" opacity="0.85">มม.</text>
+          <text x={W - PAD_R + 4} y={PAD_T - 4} fontSize="5.5">มม.</text>
         </g>
       )}
 
@@ -259,16 +262,16 @@ function LinePlot({ data, color, thresholds, rainData, forecastData, unit }) {
       {niceTicks(lo, hi).ticks.map((v) => (
         <g key={`yt${v}`}>
           <line x1={PAD_L - 2.5} y1={yOf(v)} x2={PAD_L} y2={yOf(v)} stroke={AXIS} strokeWidth="0.8" />
-          <text x={PAD_L - 4.5} y={yOf(v) + 2} textAnchor="end" fontSize="6" fill={MUTED} opacity="0.75">{v.toFixed(niceTicks(lo, hi).decimals)}</text>
+          <text x={PAD_L - 4.5} y={yOf(v) + 2} textAnchor="end" fontSize="6" fill={MUTED}>{v.toFixed(niceTicks(lo, hi).decimals)}</text>
         </g>
       ))}
-      <text x={PAD_L - 4.5} y={PAD_T - 4} textAnchor="end" fontSize="5.5" fill={MUTED} opacity="0.7">{unit}</text>
+      <text x={PAD_L - 4.5} y={PAD_T - 4} textAnchor="end" fontSize="5.5" fill={MUTED}>{unit}</text>
 
       {/* measured | forecast divider */}
       {midX != null && (
         <g>
           <line x1={midX} y1={PAD_T} x2={midX} y2={PAD_T + PLOT_H} stroke={AXIS} strokeWidth="0.7" strokeDasharray="2 2" />
-          <text x={midX + 2.5} y={PAD_T + 5} fontSize="5.5" fill={MUTED} opacity="0.7">พยากรณ์</text>
+          <text x={midX + 2.5} y={PAD_T + 5} fontSize="5.5" fill={MUTED}>พยากรณ์</text>
         </g>
       )}
 
@@ -296,7 +299,7 @@ function LinePlot({ data, color, thresholds, rainData, forecastData, unit }) {
         i % labelEvery === 0 || i === points.length - 1 ? (
           <g key={`x${i}`}>
             <line x1={xOf(i)} y1={PAD_T + PLOT_H} x2={xOf(i)} y2={PAD_T + PLOT_H + 2.5} stroke={AXIS} strokeWidth="0.8" />
-            <text x={xOf(i)} y={H - 8} textAnchor="middle" fontSize="6" fill={MUTED} opacity={i >= measured.length ? 0.55 : 0.8}>
+            <text x={xOf(i)} y={H - 8} textAnchor="middle" fontSize="6" fill={MUTED}>
               {p.label}
             </text>
           </g>
