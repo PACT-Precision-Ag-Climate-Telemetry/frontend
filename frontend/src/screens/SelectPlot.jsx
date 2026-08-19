@@ -2,7 +2,7 @@
 import { useAuth } from '../state/AuthContext.jsx'
 import ErrorState from '../components/ui/ErrorState.jsx'
 import AppShell from '../components/layout/AppShell.jsx'
-import { BRAND_NAME } from '../brand.js'
+import BrandMark from '../components/BrandMark.jsx'
 
 const NAV_ITEMS = (navigate) => [
   { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
@@ -43,7 +43,7 @@ export default function SelectPlot() {
     <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" showMobileNav={false}>
       <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
         <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
-          <div className="text-lg font-extrabold text-primary">{BRAND_NAME}</div>
+          <BrandMark size={32} />
           <div className="text-xs font-bold text-on-surf-var">เลือกแปลงนา</div>
         </div>
         <div className="scroll-area">
