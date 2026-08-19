@@ -153,7 +153,9 @@ export default function ScreenS6({ showToast }) {
   const gasChart = (d.chartGas7d || []).map((p) => ({ label: p.label, value: p.value }))
   const forecastChart =
     d.forecast?.dataAvailable && d.forecast.projected.length > 0
-      ? d.forecast.projected.map((p) => ({ label: `+${p.day}ว`, value: p.levelCm }))
+      // "วัน" written out. It was abbreviated to "ว", which is not an abbreviation Thai actually uses —
+      // it saved about 25px on an axis that thins its labels anyway and has room to spare.
+      ? d.forecast.projected.map((p) => ({ label: `+${p.day} วัน`, value: p.levelCm }))
       : null
   const cyclesForHistory = (awdCycles || []).map((c) => ({
     id: c.id, cycle_number: c.cycleNumber, phase: c.phase, start_time: c.startTime, end_time: c.endTime,
