@@ -142,19 +142,21 @@ function Forecast({ forecast, advisoryReason, color }) {
   const noRainColor = STATUS_COLOR_MAP.yellow
   const withRainColor = STATUS_COLOR_MAP.green
 
+  // `target` rides with the value rather than sitting above the pair, so each box reads as one
+  // phrase: "14 ชั่วโมง ถึงเกณฑ์ AWD". It is attached only where the value is a duration — appended
+  // to "ไม่เสี่ยงขาดน้ำ" or to the "—" of a failed forecast it would read as nonsense.
   const left = isDrying
-    ? { value: forecast.daysToAwdNoRain == null ? '—' : eta(forecast.daysToAwdNoRain) }
+    ? (forecast.daysToAwdNoRain == null
+        ? { value: '—' }
+        : { value: eta(forecast.daysToAwdNoRain), target })
     : { value: 'ไม่เสี่ยงขาดน้ำ' }
 
   let right
   if (forecast.projected.length === 0) {
     right = { value: '—', sub: 'ดึงพยากรณ์ไม่สำเร็จ' }
-  } else if (isDrying) {
-    const d = forecast.daysToAwdWithRain
-    right = { value: d == null ? `>${horizon} วัน` : eta(d) }
   } else {
-    const d = forecast.daysToFloodWithRain
-    right = { value: d == null ? `>${horizon} วัน` : eta(d) }
+    const d = isDrying ? forecast.daysToAwdWithRain : forecast.daysToFloodWithRain
+    right = { value: d == null ? `>${horizon} วัน` : eta(d), target }
   }
 
   // drainRateCmPerDay is negative while drying and positive while flooding (see the phase comment
@@ -164,18 +166,23 @@ function Forecast({ forecast, advisoryReason, color }) {
 
   return (
     <div className="mt-3 pt-3 border-t" style={{ borderColor: `${color}30` }}>
-      <div className="text-2xs text-on-surf-var text-right mb-1.5">{target}</div>
       {/* White boxes, not tinted ones. The card's own background is now an advisory status tint,
           so a translucent tint inside it would composite over five different colours — the same
           reason the AWD scale sits on white. */}
       <div className="flex gap-2.5">
         <div className="flex-1 rounded-2xl bg-white p-3" style={{ borderLeft: `3px solid ${noRainColor}` }}>
           <div className="text-2xs font-bold text-on-surf-var mb-1">ไม่มีฝน</div>
-          <div className="text-lg font-extrabold leading-tight" style={{ color: noRainColor }}>{left.value}</div>
+          <div className="text-lg font-extrabold leading-tight" style={{ color: noRainColor }}>
+            {left.value}
+            {left.target && <span className="text-2xs font-bold text-on-surf-var ml-1.5">{left.target}</span>}
+          </div>
         </div>
         <div className="flex-1 rounded-2xl bg-white p-3" style={{ borderLeft: `3px solid ${withRainColor}` }}>
           <div className="text-2xs font-bold text-on-surf-var mb-1">มีฝน</div>
-          <div className="text-lg font-extrabold leading-tight" style={{ color: withRainColor }}>{right.value}</div>
+          <div className="text-lg font-extrabold leading-tight" style={{ color: withRainColor }}>
+            {right.value}
+            {right.target && <span className="text-2xs font-bold text-on-surf-var ml-1.5">{right.target}</span>}
+          </div>
           {right.sub && <div className="text-2xs text-on-surf-var mt-0.5">{right.sub}</div>}
         </div>
       </div>
