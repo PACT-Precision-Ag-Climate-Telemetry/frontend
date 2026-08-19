@@ -1,6 +1,7 @@
 // frontend/src/components/layout/AppShell.jsx
 import { BRAND_NAME } from '../../brand.js'
 import BrandMark from '../BrandMark.jsx'
+import PartnerLogos from '../PartnerLogos.jsx'
 
 // brandTitle defaults rather than being passed: every call site supplied the same string, which
 // is how one rename turned into twelve edits.
@@ -16,6 +17,7 @@ export default function AppShell({ navItems, activeKey, brandTitle = BRAND_NAME,
           class at all, silently. */}
       <div className="hidden md:flex items-center shrink-0 h-16 px-5 bg-white border-b-[1.5px] border-surf-var">
         <BrandMark size={40} showName={false} />
+        <PartnerLogos className="ml-auto" />
       </div>
 
       <div className="flex flex-col md:flex-row md:flex-1">
