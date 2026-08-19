@@ -74,7 +74,7 @@ const LEVEL_PATTERN_CM = [5, 5, -16, -16, 5, 5, -16, -16, 5, 5, -16, -16, 5, 5]
 // methane, that produced charts showing methane at its highest on the day the field was driest,
 // which is the opposite of what AWD does.
 //
-// So the gas readings follow the water now. This is illustrative, not calibrated: a real MQ-4
+// So the gas readings follow the water now. This is illustrative, not calibrated: a real MHZ9041A
 // reads ambient concentration and is far noisier than this, and standing rule 1 is untouched —
 // ppm still reaches no credit calculation anywhere. It only stops the demo data from arguing
 // against the thing it is demonstrating.

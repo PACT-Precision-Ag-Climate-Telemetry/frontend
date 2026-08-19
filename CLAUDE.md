@@ -63,10 +63,22 @@ calculation.
 
 | Sensor | Measures | Notes |
 |---|---|---|
-| HC-SR04P (ultrasonic) | Water level | Mounted in a perforated pani-pipe (IRRI standard) — reads both positive values (standing water above soil) and negative ones (below the surface) |
-| MH-Z19B | CO₂ | Supplementary; never used for credit calculation |
-| MQ-4 | CH₄ | Supplementary; never used for credit calculation |
+| JSN-SR04T (ultrasonic) | Water level | The measurement everything depends on. Mounted in a perforated pani-pipe (IRRI standard) — reads both positive values (standing water above soil) and negative ones (below the surface). Waterproof transducer on a lead, unlike the bare HC-SR04P it replaces |
+| SCD40/41 | CO₂ | Supplementary; never used for credit calculation |
+| Gravity: MHZ9041A | CH₄ | Supplementary; never used for credit calculation |
+| BME280 | Air temperature, humidity, pressure | **No column in `Telemetry` yet** — the schema cannot store any of the three |
 | Capacitive soil moisture | Soil moisture | Usable as a cross-check on water-level data quality |
+
+Better gas sensors do not change what the gas readings are allowed to do. SCD40/41 and MHZ9041A
+still read **ambient concentration**, not closed-chamber flux, so T-VER approach 2 remains out of
+reach and standing rule 1 stands unchanged. Swapping a sensor cannot promote ppm into a credit
+calculation; only a gas chromatograph and a closed chamber could, and that is a different project.
+
+The BME280 pairs naturally with the ultrasonic sensor: the speed of sound moves about 0.6 m/s per
+°C, so a 10 °C swing shifts a 30 cm reading by roughly 5 mm. That is a refinement against a −15 cm
+threshold rather than a correction anything depends on — worth doing, not worth claiming much for.
+Its air temperature also overlaps `temperature_2m_mean`, which `climate.js` currently takes from
+Open-Meteo; on-site measurement would be the better source once there is somewhere to put it.
 
 **Water-level sign convention — read this before touching anything water-related:**
 ```
