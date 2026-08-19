@@ -1,3 +1,5 @@
+import { useRef, useState, useEffect } from 'react'
+
 // Two chart shapes, picked by `variant`.
 //
 // `bar` (default) is for quantities counted up from zero — CH4 ppm, and anything else where the
@@ -84,13 +86,21 @@ function Legend({ color, rainData, forecastData, variant }) {
 // Line variant — signed y-axis, zero at its true position
 // ---------------------------------------------------------------------------
 
-const W = 340
+// The SVG is authored in these units and stretched to whatever width the card gives it, so every
+// number inside — padding, type, stroke — is magnified by the same factor. At 340 units in a
+// 1200px card that factor is 3.5x: a 34-unit gutter becomes 121px and 6-unit type becomes 21px,
+// which is why the plot looked marooned in the middle of a very tall card on desktop.
+//
+// So the viewBox width tracks the rendered width instead of being fixed, holding the magnification
+// near this constant. 2.2 is chosen from the type floor: the smallest label in here is 5.5 units,
+// and 5.5 x 2.2 is 12.1px, just clear of the 12px minimum the rest of the app keeps.
+const UNIT_PX = 2.2
+const W_MIN = 340
 const H = 138
 const PAD_L = 34
 const PAD_R = 30 // room for the rain axis on the right
 const PAD_T = 12
 const PAD_B = 24
-const PLOT_W = W - PAD_L - PAD_R
 const PLOT_H = H - PAD_T - PAD_B
 
 // Round tick values (…, -15, -10, -5, 0, 5, …) rather than whatever the data range happens to be.
@@ -105,7 +115,29 @@ function niceTicks(lo, hi, target = 5) {
   return { ticks: out, decimals: step < 1 ? (step < 0.1 ? 2 : 1) : 0 }
 }
 
+// Measures what the browser actually gave the chart. A breakpoint cannot stand in for this: at the
+// md breakpoint the card is around 512px and at 1536px it is 1209px, so one fixed viewBox width
+// would be badly magnified at one end or badly shrunk at the other.
+function useRenderedWidth() {
+  const ref = useRef(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, width]
+}
+
 function LinePlot({ data, color, thresholds, rainData, forecastData, unit }) {
+  // W_MIN is the floor, so anything narrower than about 750px renders exactly as it did before —
+  // this only ever widens the viewBox, never shrinks it below the mobile design.
+  const [boxRef, boxW] = useRenderedWidth()
+  const W = Math.max(W_MIN, Math.round(boxW / UNIT_PX))
+  const PLOT_W = W - PAD_L - PAD_R
+
   const measured = data || []
   const forecast = forecastData || []
   const points = [...measured, ...forecast]
@@ -168,7 +200,7 @@ function LinePlot({ data, color, thresholds, rainData, forecastData, unit }) {
     : null
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img"
+    <svg ref={boxRef} viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img"
       aria-label={`กราฟระดับน้ำ ${measured.length} วัน${forecast.length ? ` และพยากรณ์ ${forecast.length} วัน` : ''}`}>
 
       {/* the below-threshold zone, marked once and quietly rather than restated on every point */}
