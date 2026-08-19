@@ -174,7 +174,11 @@ export default function ScreenS6({ showToast }) {
       </div>
 
       <div className="scroll-area">
-        <div className="px-3.5 pb-4 md:max-w-6xl md:mx-auto md:pt-8 md:w-full">
+        {/* Near enough to edge-to-edge on a laptop: at 1440-1920 the cap never binds and the
+            grid runs to a 28px gutter, which is what the dashboard was asked to look like. The
+            cap is still there for ultra-wide, where an unbounded three-across grid would stretch
+            each card past the width its content was laid out for. */}
+        <div className="px-3.5 pb-4 md:max-w-[1600px] md:mx-auto md:px-7 md:pt-8 md:w-full">
           {plots.length > 1 && (
             <div className="flex gap-2 mt-3 mb-1 overflow-x-auto">
               {plots.filter((p) => p.deviceId).map((p) => (

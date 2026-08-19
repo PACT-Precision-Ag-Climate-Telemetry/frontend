@@ -72,7 +72,7 @@ export default function AdminDashboard() {
         <div className="text-lg font-extrabold text-primary">Admin Dashboard</div>
         <button onClick={handleLogout} className="text-xs font-bold text-error px-3 py-1.5 rounded-xl bg-err-cont">ออกจากระบบ</button>
       </div>
-      <div className="max-w-6xl mx-auto p-4 md:p-8">
+      <div className="max-w-[1600px] mx-auto p-4 md:px-7 md:py-8">
         {error && (
           <div className="bg-err-cont border-[1.5px] border-error rounded-2xl p-3.5 mb-3.5 text-sm font-bold text-error">
             {error}<button onClick={() => setError('')} className="ml-2 underline">ปิด</button>
