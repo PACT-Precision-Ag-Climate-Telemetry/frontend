@@ -1,11 +1,8 @@
 // frontend/src/components/layout/AppShell.jsx
-import { BRAND_NAME } from '../../brand.js'
 import BrandMark from '../BrandMark.jsx'
 import PartnerLogos from '../PartnerLogos.jsx'
 
-// brandTitle defaults rather than being passed: every call site supplied the same string, which
-// is how one rename turned into twelve edits.
-export default function AppShell({ navItems, activeKey, brandTitle = BRAND_NAME, footer, showMobileNav = true, children }) {
+export default function AppShell({ navItems, activeKey, footer, showMobileNav = true, children }) {
   return (
     <div className="md:min-h-screen flex flex-col">
       {/* A white strip across the top whose only job is to carry the logo. Desktop only: the
@@ -16,7 +13,7 @@ export default function AppShell({ navItems, activeKey, brandTitle = BRAND_NAME,
           — Tailwind reads class names as text at build time, and a template literal produces no
           class at all, silently. */}
       <div className="hidden md:flex items-center justify-between gap-4 shrink-0 h-16 px-5 bg-white border-b-[1.5px] border-surf-var">
-        <BrandMark size={40} showName={false} />
+        <BrandMark size={40} />
         <PartnerLogos />
       </div>
 
@@ -24,10 +21,10 @@ export default function AppShell({ navItems, activeKey, brandTitle = BRAND_NAME,
       <nav
         className={`order-2 md:order-1 shrink-0 bg-white border-b-[1.5px] md:border-b-0 md:border-r-[1.5px] border-surf-var md:w-56 md:min-h-[calc(100dvh-64px)] md:flex md:flex-col ${showMobileNav ? '' : 'hidden md:flex'}`}
       >
-        <div className="hidden md:block px-5 py-6">
-          <div className="text-xl font-extrabold text-primary">{brandTitle}</div>
-        </div>
-        <div className="flex md:flex-col gap-2 p-3.5 md:px-3 md:pt-0 overflow-x-auto">
+        {/* No wordmark here any more — it sits beside the logo in the strip above, and printing
+            the name twice on one screen made the sidebar look like a second header. The buttons
+            take back the top padding that block used to supply. */}
+        <div className="flex md:flex-col gap-2 p-3.5 md:px-3 md:pt-5 overflow-x-auto">
           {navItems.map((item) => (
             <button
               key={item.key}
