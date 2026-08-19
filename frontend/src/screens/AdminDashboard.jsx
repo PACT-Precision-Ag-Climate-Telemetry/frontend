@@ -59,7 +59,7 @@ export default function AdminDashboard() {
     <AppShell
       navItems={TABS.map((t) => ({ key: t.key, label: t.label, onClick: () => { setTab(t.key); setError('') } }))}
       activeKey={tab}
-      brandTitle="AgriCarbon"
+     
       footer={
         <>
           <div className="text-xs text-on-surf-var truncate">{user?.name}</div>

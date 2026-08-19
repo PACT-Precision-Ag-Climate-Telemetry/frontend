@@ -1,4 +1,9 @@
-# AgriCarbon — Scope & Goal
+# PACT — Scope & Goal
+
+**P**recision **A**griculture **C**limate **T**elemetry. The product was called AgriCarbon
+until 2026-08-19; archived specs and plans under `docs/superpowers/` still use the old name and
+are left alone, the same way they keep the old `test/mock-server/` path — they are records of work
+already done, not documentation to maintain.
 
 ## What This Project Is
 
@@ -7,7 +12,7 @@ cut methane (CH₄) emissions from flooded rice fields and converts the reductio
 carbon credits under Thai standards.
 
 **What sets it apart:** most competitors compute credits from IPCC default values alone, or rely
-purely on satellite/drone observation. AgriCarbon uses **IoT hardware taking real measurements in
+purely on satellite/drone observation. PACT uses **IoT hardware taking real measurements in
 the field** (water level, CH₄, CO₂) as supporting evidence, which makes its MRV (Measurement,
 Reporting, Verification) more defensible.
 
@@ -39,7 +44,7 @@ Agreement Article 6.4.
 
 The methodology permits three approaches to calculating ER (Emission Reduction):
 
-| Approach | Required tooling | Used by AgriCarbon |
+| Approach | Required tooling | Used by PACT |
 |---|---|---|
 | 1. Modelling (CH4MOD, DNDC-Rice) | Complete soil/climate inputs | No |
 | 2. Direct measurement | Closed chamber + gas chromatograph | No — the deployed sensors read ambient concentration, not chamber flux |

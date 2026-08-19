@@ -15,6 +15,7 @@ import ChartSection from '../components/dashboard/ChartSection.jsx'
 import AwdCycleHistory from '../components/dashboard/AwdCycleHistory.jsx'
 import AlertsList from '../components/dashboard/AlertsList.jsx'
 import ClimateInsightCard from '../components/dashboard/ClimateInsightCard.jsx'
+import { BRAND_NAME } from '../brand.js'
 
 const NAV_ITEMS = (navigate) => [
   { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
@@ -106,7 +107,7 @@ export default function ScreenS6({ showToast }) {
 
   if (loading) {
     return (
-      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" showMobileNav={false}>
         <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
           <div className="flex items-center justify-center h-full text-on-surf-var text-sm">กำลังโหลดข้อมูล...</div>
         </div>
@@ -115,7 +116,7 @@ export default function ScreenS6({ showToast }) {
   }
   if (error) {
     return (
-      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" showMobileNav={false}>
         <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
           <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); setRetryTick((t) => t + 1) }} />
         </div>
@@ -124,7 +125,7 @@ export default function ScreenS6({ showToast }) {
   }
   if (!dash.awd?.thresholdsCm) {
     return (
-      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" showMobileNav={false}>
         <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
           <div className="flex items-center justify-center h-full text-on-surf-var text-sm">ไม่มีข้อมูลเกณฑ์ AWD</div>
         </div>
@@ -161,10 +162,10 @@ export default function ScreenS6({ showToast }) {
   }))
 
   return (
-    <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+    <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" showMobileNav={false}>
       <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
       <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
+        <div className="text-lg font-extrabold text-primary">{BRAND_NAME}</div>
         <div className="flex items-center gap-1.5 bg-primary-light rounded-[20px] px-3 py-1"><span className="live-dot" /><span className="text-xs font-extrabold text-primary">LIVE</span></div>
         {/* The plot's name, not "AGC-" plus the last four characters of its cuid. That string was
             not an identifier the farmer had ever been shown anywhere else — it read as a serial

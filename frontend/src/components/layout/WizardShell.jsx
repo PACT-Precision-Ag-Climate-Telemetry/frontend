@@ -1,4 +1,6 @@
 // frontend/src/components/layout/WizardShell.jsx
+import { BRAND_NAME } from '../../brand.js'
+
 const STEPS = [
   { key: 'farmer', label: 'ข้อมูลเกษตรกร' },
   { key: 'history', label: 'ประวัติทำนา' },
@@ -13,7 +15,7 @@ export default function WizardShell({ currentStep, allDone = false, children }) 
   return (
     <div className="relative w-full md:flex" style={{ minHeight: '100dvh' }}>
       <div className="hidden md:flex md:w-[380px] md:shrink-0 md:flex-col bg-primary text-white p-8">
-        <div className="text-xl font-extrabold">AgriCarbon</div>
+        <div className="text-xl font-extrabold">{BRAND_NAME}</div>
         <div className="text-sm opacity-70 mt-1">เข้าร่วมโครงการคาร์บอนเครดิต</div>
         {currentStep && (
           <div className="flex flex-col gap-2.5 mt-10">

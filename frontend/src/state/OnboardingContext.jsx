@@ -1,7 +1,9 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react'
 
 const OnboardingContext = createContext(null)
-const DRAFT_KEY = 'agricarbon_draft'
+// Renamed with the product. Drafts saved under the old key are orphaned rather than migrated:
+// a half-finished registration is cheap to redo and there is no released version to be kind to.
+const DRAFT_KEY = 'pact_draft'
 
 const initialState = {
   name: '',

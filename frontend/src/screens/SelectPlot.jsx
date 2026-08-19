@@ -2,6 +2,7 @@
 import { useAuth } from '../state/AuthContext.jsx'
 import ErrorState from '../components/ui/ErrorState.jsx'
 import AppShell from '../components/layout/AppShell.jsx'
+import { BRAND_NAME } from '../brand.js'
 
 const NAV_ITEMS = (navigate) => [
   { key: 'dashboard', label: 'หน้าหลัก', onClick: () => navigate('/select-plot') },
@@ -20,7 +21,7 @@ export default function SelectPlot() {
 
   if (loading) {
     return (
-      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" showMobileNav={false}>
         <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
           <div className="flex items-center justify-center h-40 text-on-surf-var text-sm">กำลังโหลด...</div>
         </div>
@@ -30,7 +31,7 @@ export default function SelectPlot() {
 
   if (!plots || plots.length === 0) {
     return (
-      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+      <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" showMobileNav={false}>
         <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
           <ErrorState message="ไม่พบแปลงนาของท่าน" onRetry={refreshPlots} />
         </div>
@@ -39,10 +40,10 @@ export default function SelectPlot() {
   }
 
   return (
-    <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" brandTitle="AgriCarbon" showMobileNav={false}>
+    <AppShell navItems={NAV_ITEMS(navigate)} activeKey="dashboard" showMobileNav={false}>
       <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
         <div className="flex items-center justify-between px-4 bg-white border-b-[1.5px] border-surf-var shrink-0 z-50 md:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
-          <div className="text-lg font-extrabold text-primary">AgriCarbon</div>
+          <div className="text-lg font-extrabold text-primary">{BRAND_NAME}</div>
           <div className="text-xs font-bold text-on-surf-var">เลือกแปลงนา</div>
         </div>
         <div className="scroll-area">

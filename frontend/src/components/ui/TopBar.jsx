@@ -1,4 +1,6 @@
-﻿export default function TopBar({ onBack, title = 'AgriCarbon', right }) {
+﻿import { BRAND_NAME } from '../../brand.js'
+
+export default function TopBar({ onBack, title = BRAND_NAME, right }) {
   return (
     <div className="top-bar md:hidden">
       {onBack ? (

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '../state/AuthContext.jsx'
 import WizardShell from '../components/layout/WizardShell.jsx'
+import { BRAND_NAME, BRAND_TAGLINE, BRAND_LOGO_SRC } from '../brand.js'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -37,9 +38,9 @@ export default function Login() {
   }, [])
 
   useEffect(() => {
-    if (sessionStorage.getItem('agricarbon_expired') === '1') {
+    if (sessionStorage.getItem('pact_expired') === '1') {
       setError('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่')
-      sessionStorage.removeItem('agricarbon_expired')
+      sessionStorage.removeItem('pact_expired')
     }
   }, [])
 
@@ -99,13 +100,19 @@ export default function Login() {
     <WizardShell>
       <div className="absolute inset-0 flex flex-col overflow-hidden bg-surface md:static md:h-auto">
         <div className="scroll-area">
+        {/* The lockup sits above the hero rather than inside it: its tagline is near-black,
+            which is unreadable on the green gradient below. Here it has the light page
+            surface behind it, and the hero underneath no longer repeats the name. */}
+        <div className="flex justify-center pt-6 pb-2">
+          <img src={BRAND_LOGO_SRC} alt={`${BRAND_NAME} — ${BRAND_TAGLINE}`} className="w-full max-w-[380px] h-auto" />
+        </div>
         <div className="bg-gradient-to-br from-primary-cont to-primary px-6 pt-10 pb-12 relative overflow-hidden shrink-0">
           <div className="absolute right-[-30px] bottom-[-30px] w-[180px] h-[180px] rounded-full bg-white/[0.06]" />
           <div className="absolute right-5 top-[-20px] w-[100px] h-[100px] rounded-[50px] bg-sec-cont/15" />
           <div className="inline-flex items-center gap-1.5 bg-white/15 rounded-[20px] px-3 py-1 text-xs font-bold text-white/90 mb-3">
             Premium T-VER (T-VER-P-METH-13-08) Carbon Credit
           </div>
-          <div className="text-3xl font-extrabold text-white leading-tight mb-2">เข้าสู่ระบบ<br />AgriCarbon</div>
+          <div className="text-3xl font-extrabold text-white leading-tight mb-2">เข้าสู่ระบบ</div>
           <div className="text-sm text-white/80 leading-relaxed">ระบบบันทึกและรับรองคาร์บอนเครดิต<br />จากการทำนาเปียกสลับแห้ง (AWD)</div>
         </div>
 

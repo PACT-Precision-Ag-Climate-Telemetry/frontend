@@ -1,5 +1,9 @@
 // frontend/src/components/layout/AppShell.jsx
-export default function AppShell({ navItems, activeKey, brandTitle, footer, showMobileNav = true, children }) {
+import { BRAND_NAME } from '../../brand.js'
+
+// brandTitle defaults rather than being passed: every call site supplied the same string, which
+// is how one rename turned into twelve edits.
+export default function AppShell({ navItems, activeKey, brandTitle = BRAND_NAME, footer, showMobileNav = true, children }) {
   return (
     <div className="md:min-h-screen flex flex-col md:flex-row">
       <nav

@@ -1,4 +1,6 @@
-# AgriCarbon
+# PACT
+
+**Precision Agriculture Climate Telemetry**
 
 A carbon-credit platform for Thai rice paddies. It uses **Alternate Wetting and Drying (AWD)** to
 cut methane emissions from flooded rice fields and converts the reduction into carbon credits under
