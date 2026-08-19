@@ -5,15 +5,16 @@ import PartnerLogos from '../PartnerLogos.jsx'
 export default function AppShell({ navItems, activeKey, footer, showMobileNav = true, children }) {
   return (
     <div className="md:min-h-screen flex flex-col">
-      {/* A white strip across the top whose only job is to carry the logo. Desktop only: the
-          farmer screens already render their own white header on mobile, and a second bar above it
-          would be two pieces of chrome doing one piece of work.
-          The bar's height comes back off the two columns below via calc(), so a short page does
-          not gain a strip's worth of dead scroll. That 64 is spelled out rather than interpolated
-          — Tailwind reads class names as text at build time, and a template literal produces no
-          class at all, silently. */}
-      <div className="hidden md:flex items-center justify-between gap-4 shrink-0 h-16 px-5 bg-white border-b-[1.5px] border-surf-var">
-        <BrandMark size={40} />
+      {/* A white strip across the top whose only job is to carry the logos. Shorter on a phone —
+          48px against 64 — and the logos inside shrink with it, which is what lets six of them sit
+          across a 360px screen without scrolling.
+          Both heights come back off the columns below via calc(), so a short page does not gain a
+          strip's worth of dead scroll. Those numbers are spelled out rather than interpolated:
+          Tailwind reads class names as text at build time, and a template literal produces no
+          class at all, silently. Change one and change its calc(). */}
+      <div className="flex items-center justify-between gap-3 md:gap-4 shrink-0 h-12 md:h-16 px-4 md:px-5 bg-white border-b-[1.5px] border-surf-var">
+        <BrandMark size={28} className="md:hidden" />
+        <BrandMark size={40} className="hidden md:flex" />
         <PartnerLogos />
       </div>
 
@@ -57,7 +58,7 @@ export default function AppShell({ navItems, activeKey, footer, showMobileNav = 
           normal in-flow content instead, so forcing 100dvh there at mobile just adds dead scroll
           space below short content — for that case the height should only be forced at desktop. */}
       <div
-        className={`order-1 md:order-2 relative w-full overflow-y-auto md:flex-1 md:min-w-0 md:min-h-[calc(100dvh-64px)] ${showMobileNav ? '' : 'min-h-[100dvh]'}`}
+        className={`order-1 md:order-2 relative w-full overflow-y-auto md:flex-1 md:min-w-0 md:min-h-[calc(100dvh-64px)] ${showMobileNav ? '' : 'min-h-[calc(100dvh-48px)]'}`}
       >
         {children}
       </div>

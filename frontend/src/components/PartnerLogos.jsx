@@ -1,3 +1,5 @@
+import { useState, useEffect } from 'react'
+
 // The organisations behind the project, in the order they were given: the two KMITL labs, the
 // department it serves, the fund that paid for it, and the standard it reports against.
 //
@@ -67,7 +69,27 @@ function PartnerLogo({ src, alt, aspect, box: [fx0, fy0, fx1, fy1], height }) {
 // everything it holds edge to edge with justify-between, and a wrapper here would collapse all
 // five into a single flex child — one clump pinned to one side, which is the opposite of the
 // intent. The caller must therefore be a flex container; it is the only one, and it says so.
-export default function PartnerLogos({ height = 40 }) {
+// The crop maths needs the target height as a number, so the breakpoint is read rather than
+// expressed in CSS. Rendering both sizes and hiding one would mean ten <img> tags for five logos.
+const DESKTOP = '(min-width: 768px)'
+
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia(DESKTOP).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP)
+    const onChange = (e) => setIsDesktop(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return isDesktop
+}
+
+// 22px on a phone is what makes six logos fit without scrolling: measured, they come to 264px of
+// ink, and with the strip's 16px padding either side that needs 296px — under the 320px of the
+// narrowest phone still in use. Raising it much past 24 breaks that.
+export default function PartnerLogos({ height }) {
+  const isDesktop = useIsDesktop()
+  height = height ?? (isDesktop ? 40 : 22)
   return (
     <>
       {PARTNERS.map((p) => (

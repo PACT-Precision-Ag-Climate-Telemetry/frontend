@@ -24,7 +24,11 @@ export default function BrandMark({ size = 40, showName = true, className = '' }
           style={{ width: 680 * scale, marginLeft: -TILE.x * scale, marginTop: -TILE.y * scale }}
         />
       </div>
-      {showName && <span className="text-xl font-extrabold text-primary leading-none">{BRAND_NAME}</span>}
+      {/* The name is desktop-only. On a phone the strip is 48px of very scarce vertical space
+          shared with five partner logos, and each screen's own header already prints PACT
+          directly underneath — spelling it twice inside 100px would be the duplication this
+          lockup was assembled to remove. */}
+      {showName && <span className="hidden md:inline text-xl font-extrabold text-primary leading-none">{BRAND_NAME}</span>}
     </div>
   )
 }
