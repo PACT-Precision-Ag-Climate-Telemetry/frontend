@@ -63,12 +63,16 @@ function PartnerLogo({ src, alt, aspect, box: [fx0, fy0, fx1, fy1], height }) {
   )
 }
 
-export default function PartnerLogos({ height = 40, className = '' }) {
+// Returns the logos as siblings rather than wrapping them in a row of its own. The strip spreads
+// everything it holds edge to edge with justify-between, and a wrapper here would collapse all
+// five into a single flex child — one clump pinned to one side, which is the opposite of the
+// intent. The caller must therefore be a flex container; it is the only one, and it says so.
+export default function PartnerLogos({ height = 40 }) {
   return (
-    <div className={`flex items-center gap-5 ${className}`}>
+    <>
       {PARTNERS.map((p) => (
         <PartnerLogo key={p.src} {...p} height={height} />
       ))}
-    </div>
+    </>
   )
 }

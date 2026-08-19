@@ -15,9 +15,9 @@ export default function AppShell({ navItems, activeKey, brandTitle = BRAND_NAME,
           not gain a strip's worth of dead scroll. That 64 is spelled out rather than interpolated
           — Tailwind reads class names as text at build time, and a template literal produces no
           class at all, silently. */}
-      <div className="hidden md:flex items-center shrink-0 h-16 px-5 bg-white border-b-[1.5px] border-surf-var">
+      <div className="hidden md:flex items-center justify-between gap-4 shrink-0 h-16 px-5 bg-white border-b-[1.5px] border-surf-var">
         <BrandMark size={40} showName={false} />
-        <PartnerLogos className="ml-auto" />
+        <PartnerLogos />
       </div>
 
       <div className="flex flex-col md:flex-row md:flex-1">
