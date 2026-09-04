@@ -15,6 +15,7 @@ import ChartSection from '../components/dashboard/ChartSection.jsx'
 import AwdCycleHistory from '../components/dashboard/AwdCycleHistory.jsx'
 import AlertsList from '../components/dashboard/AlertsList.jsx'
 import ClimateInsightCard from '../components/dashboard/ClimateInsightCard.jsx'
+import { buildGasChartTabs } from '../components/dashboard/dashboardChartTabs.js'
 import { BRAND_NAME } from '../brand.js'
 
 const NAV_ITEMS = (navigate) => [
@@ -150,7 +151,8 @@ export default function ScreenS6({ showToast }) {
   const gasForGrid = { ch4_ppm: d.gas.ch4Ppm, co2_ppm: d.gas.co2Ppm, is_supplementary_only: d.gas.isSupplementaryOnly, disclaimer: d.gas.disclaimer }
   const soilForGrid = { moisture_pct: d.soil.moisturePct, status: d.soil.status }
   const waterChart = (d.chartWater7d || []).map((p) => ({ label: p.label, value: p.value }))
-  const gasChart = (d.chartGas7d || []).map((p) => ({ label: p.label, value: p.value }))
+  const gasChartTabs = buildGasChartTabs(d)
+  const selectedGasChart = gasChartTabs.find((tab) => tab.key === chartTab)
   const forecastChart =
     d.forecast?.dataAvailable && d.forecast.projected.length > 0
       // "วัน" written out. It was abbreviated to "ว", which is not an abbreviation Thai actually uses —
@@ -297,7 +299,7 @@ export default function ScreenS6({ showToast }) {
             </div>
 
             <div className="md:order-4 md:col-span-2">
-              {(gasChart.length > 0 || waterChart.length > 0) && (
+              {(gasChartTabs.some((tab) => tab.data.length > 0) || waterChart.length > 0) && (
                 <>
                   <div className="flex gap-2 my-1.5">
                     <button
@@ -305,11 +307,14 @@ export default function ScreenS6({ showToast }) {
                       className="flex-1 min-h-[44px] py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
                       style={{ background: chartTab === 'water' ? '#0f5238' : '#e2f5eb', color: chartTab === 'water' ? 'white' : '#0f5238' }}
                     >ระดับน้ำ 7 วัน</button>
-                    <button
-                      onClick={() => setChartTab('gas')}
-                      className="flex-1 min-h-[44px] py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
-                      style={{ background: chartTab === 'gas' ? '#0f5238' : '#e2f5eb', color: chartTab === 'gas' ? 'white' : '#0f5238' }}
-                    >CH₄ 7 วัน</button>
+                    {gasChartTabs.map((tab) => (
+                      <button
+                        key={tab.key}
+                        onClick={() => setChartTab(tab.key)}
+                        className="flex-1 min-h-[44px] py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                        style={{ background: chartTab === tab.key ? '#0f5238' : '#e2f5eb', color: chartTab === tab.key ? 'white' : '#0f5238' }}
+                      >{tab.label}</button>
+                    ))}
                   </div>
                   {chartTab === 'water' && waterChart.length > 0 && (
                     <ChartSection
@@ -322,8 +327,8 @@ export default function ScreenS6({ showToast }) {
                       forecastData={forecastChart}
                     />
                   )}
-                  {chartTab === 'gas' && gasChart.length > 0 && (
-                    <ChartSection variant="line" unit="ppm" data={gasChart} color="#2d6a4f" />
+                  {selectedGasChart?.data.length > 0 && (
+                    <ChartSection variant="line" unit="ppm" data={selectedGasChart.data} color={selectedGasChart.color} />
                   )}
                 </>
               )}

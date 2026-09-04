@@ -143,6 +143,7 @@ Dashboard aggregate — poll ทุก 5 วิ — **endpoint สำคัญ�
     "soil": { "moisturePct": 68, "status": "normal" },
     "chartWater7d": [{ "label": "07-17", "value": 3.2 }],
     "chartGas7d": [{ "label": "07-17", "value": 2.4 }],
+    "chartCo2_7d": [{ "label": "07-17", "value": 412 }],
     "alerts": [],
     "lastUpdated": "2026-07-24T15:30:00.000Z"
   }

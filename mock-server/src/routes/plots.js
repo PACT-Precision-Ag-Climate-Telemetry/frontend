@@ -8,6 +8,7 @@ import { computeAdvisory } from '../advisory.js'
 import { computeClimateAnalysis } from '../climate.js'
 import { computeForecast, undoablePumpId } from '../forecast.js'
 import { validateBoundary, compareArea, pointInPolygon } from '../boundary.js'
+import { buildSupplementaryGasCharts } from '../telemetryCharts.js'
 
 const router = Router()
 
@@ -266,6 +267,7 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
 
   const toChart = (rows, pick) =>
     [...rows].reverse().map((r) => ({ label: r.createdAt.toISOString().slice(5, 10), value: pick(r) }))
+  const supplementaryGasCharts = buildSupplementaryGasCharts(chartRows)
 
   const chartDays = [...chartRows].reverse().map((r) => ({
     label: r.createdAt.toISOString().slice(5, 10),
@@ -340,7 +342,7 @@ router.get('/:plotId/dashboard', requireSession, async (req, res) => {
       },
       soil: { moisturePct: latest?.soilMoistureLevel ?? null, status: 'normal' },
       chartWater7d: toChart(chartRows, waterLevelCmFor),
-      chartGas7d: toChart(chartRows, (r) => r.methaneLevel ?? 0),
+      ...supplementaryGasCharts,
       alerts: [],
       lastUpdated: latest?.createdAt ?? new Date().toISOString(),
     },
