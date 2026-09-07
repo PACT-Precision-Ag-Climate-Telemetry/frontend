@@ -29,6 +29,7 @@ yarn-error.log*
 # Superpowers scratch workspace. The specs and plans under docs/superpowers/
 # are tracked deliverables; this directory is per-run scratch and is not.
 .superpowers/
+.worktrees/
 
 # Editor and OS cruft
 .vscode/
