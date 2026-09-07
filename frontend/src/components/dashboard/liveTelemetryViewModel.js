@@ -5,6 +5,12 @@ export function sensorState(value) {
   return value === 0 ? 'waiting' : 'reporting'
 }
 
+export function liveConnectionState({ hasReading, error, loading }) {
+  if (hasReading && error) return 'stale'
+  if (hasReading && loading) return 'refreshing'
+  return hasReading ? 'connected' : 'idle'
+}
+
 export function deriveWaterLevelCm(waterOffsetMm, waterDepthMm) {
   if (!isNumber(waterOffsetMm) || !isNumber(waterDepthMm) || waterDepthMm <= 0) return null
   return Number(((waterOffsetMm - waterDepthMm) / 10).toFixed(1))

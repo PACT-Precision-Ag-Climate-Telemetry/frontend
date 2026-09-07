@@ -1,4 +1,4 @@
-import { buildLiveTelemetryView } from './liveTelemetryViewModel.js'
+import { buildLiveTelemetryView, liveConnectionState } from './liveTelemetryViewModel.js'
 import { STATUS_BG_MAP, STATUS_COLOR_MAP, WATER_STRONG } from './statusColors.js'
 
 const STATE_META = {
@@ -103,6 +103,10 @@ export default function LiveTelemetryPanel({ data, loading, error, onRefresh }) 
   }
 
   const view = buildLiveTelemetryView(data.reading)
+  const connection = liveConnectionState({ hasReading: true, error, loading })
+  const connectionLabel = connection === 'stale'
+    ? 'ข้อมูลล่าสุดที่บันทึกไว้'
+    : connection === 'refreshing' ? 'กำลังรีเฟรช' : 'เชื่อมต่อ API แล้ว'
 
   return (
     <section className="overflow-hidden rounded-[22px] border border-outline-var bg-white shadow-[0_2px_12px_rgba(0,0,0,.06)]">
@@ -111,8 +115,8 @@ export default function LiveTelemetryPanel({ data, loading, error, onRefresh }) 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-extrabold text-on-surface">ข้อมูลสดจากอุปกรณ์</h2>
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-suc-cont px-2 py-1 text-[10px] font-extrabold text-success">
-                <span className="live-dot" /> เชื่อมต่อ API แล้ว
+              <span className={`inline-flex items-center gap-1.5 rounded-xl px-2 py-1 text-[10px] font-extrabold ${connection === 'stale' ? 'bg-warn-bg text-[#8a5306]' : 'bg-suc-cont text-success'}`}>
+                <span className={connection === 'connected' ? 'live-dot' : 'h-2 w-2 rounded-full bg-current opacity-70'} /> {connectionLabel}
               </span>
             </div>
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-on-surf-var">

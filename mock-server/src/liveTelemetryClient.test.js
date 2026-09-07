@@ -66,6 +66,24 @@ test('fails closed when live telemetry configuration is missing', async () => {
   assert.equal(called, false)
 })
 
+test('treats a malformed upstream base URL as sanitized configuration failure', async () => {
+  await assert.rejects(
+    fetchLatestTelemetry({
+      deviceId: READING.deviceId,
+      baseUrl: 'not a URL containing must-not-escape',
+      token: 'must-not-escape',
+      fetchImpl: async () => { throw new Error('fetch should not run') },
+    }),
+    (error) => {
+      assert.equal(error instanceof LiveTelemetryError, true)
+      assert.equal(error.status, 503)
+      assert.equal(error.message, 'Live telemetry is not configured')
+      assert.equal(error.message.includes('must-not-escape'), false)
+      return true
+    },
+  )
+})
+
 test('converts upstream failure and malformed data to a sanitized 502', async () => {
   for (const fetchImpl of [
     async () => new Response('upstream secret detail', { status: 500 }),

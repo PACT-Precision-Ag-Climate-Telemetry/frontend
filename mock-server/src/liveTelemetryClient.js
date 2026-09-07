@@ -19,10 +19,15 @@ export async function fetchLatestTelemetry({
     throw new LiveTelemetryError('Live telemetry is not configured', 503)
   }
 
-  const url = new URL(
-    `/telemetry/devices/${encodeURIComponent(deviceId)}`,
-    `${baseUrl.replace(/\/$/, '')}/`,
-  )
+  let url
+  try {
+    url = new URL(
+      `/telemetry/devices/${encodeURIComponent(deviceId)}`,
+      `${baseUrl.replace(/\/$/, '')}/`,
+    )
+  } catch {
+    throw new LiveTelemetryError('Live telemetry is not configured', 503)
+  }
   url.searchParams.set('limit', '1')
 
   const controller = new AbortController()

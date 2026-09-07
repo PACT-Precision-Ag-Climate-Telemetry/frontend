@@ -5,6 +5,7 @@ import {
   deriveWaterLevelCm,
   formatBangkokTimestamp,
   buildLiveTelemetryView,
+  liveConnectionState,
 } from './liveTelemetryViewModel.js'
 
 test('zero remains a visible waiting reading', () => {
@@ -64,4 +65,10 @@ test('maps the complete API reading without interpreting device codes', () => {
   assert.equal(view.waterLevelCm, -19.2)
   assert.equal(view.deviceStatus, 2)
   assert.equal(view.deviceError, 0)
+})
+
+test('marks retained readings as stale when the latest refresh fails', () => {
+  assert.equal(liveConnectionState({ hasReading: true, error: 'upstream unavailable', loading: false }), 'stale')
+  assert.equal(liveConnectionState({ hasReading: true, error: null, loading: true }), 'refreshing')
+  assert.equal(liveConnectionState({ hasReading: true, error: null, loading: false }), 'connected')
 })
