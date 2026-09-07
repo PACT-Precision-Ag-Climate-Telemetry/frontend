@@ -1,8 +1,8 @@
-﻿import { useState, useEffect, useRef } from 'react'
+﻿import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/ui/BottomNav.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
-import { getDashboard, getAwdCycles, getDevices } from '../api/client.js'
+import { getDashboard, getAwdCycles, getDevices, getLiveTelemetry } from '../api/client.js'
 import ErrorState from '../components/ui/ErrorState.jsx'
 import DeviceMap from '../components/DeviceMap.jsx'
 import AppShell from '../components/layout/AppShell.jsx'
@@ -10,7 +10,7 @@ import { STATUS_COLOR_MAP, STATUS_BG_MAP, WATER } from '../components/dashboard/
 import CreditCard from '../components/dashboard/CreditCard.jsx'
 import IrrigationCard from '../components/dashboard/IrrigationCard.jsx'
 import AwdCard from '../components/dashboard/AwdCard.jsx'
-import SensorGrid from '../components/dashboard/SensorGrid.jsx'
+import LiveTelemetryPanel from '../components/dashboard/LiveTelemetryPanel.jsx'
 import ChartSection from '../components/dashboard/ChartSection.jsx'
 import AwdCycleHistory from '../components/dashboard/AwdCycleHistory.jsx'
 import AlertsList from '../components/dashboard/AlertsList.jsx'
@@ -41,8 +41,38 @@ export default function ScreenS6({ showToast }) {
   const [chartTab, setChartTab] = useState('water')
   const [mapExpanded, setMapExpanded] = useState(false)
   const [plotDevice, setPlotDevice] = useState(null)
+  const [liveTelemetry, setLiveTelemetry] = useState(null)
+  const [liveTelemetryError, setLiveTelemetryError] = useState(null)
+  const [liveTelemetryLoading, setLiveTelemetryLoading] = useState(false)
+  const liveRequestInFlight = useRef(false)
+  const liveRequestId = useRef(0)
   const plotIdRef = useRef(plotId)
   plotIdRef.current = plotId
+
+  const refreshLiveTelemetry = useCallback(async () => {
+    const requestedPlotId = plotIdRef.current
+    if (!requestedPlotId || liveRequestInFlight.current) return
+
+    const requestId = ++liveRequestId.current
+    liveRequestInFlight.current = true
+    setLiveTelemetryLoading(true)
+    try {
+      const data = await getLiveTelemetry(requestedPlotId)
+      if (requestId === liveRequestId.current && requestedPlotId === plotIdRef.current) {
+        setLiveTelemetry(data)
+        setLiveTelemetryError(null)
+      }
+    } catch (e) {
+      if (requestId === liveRequestId.current && requestedPlotId === plotIdRef.current) {
+        setLiveTelemetryError(e.message)
+      }
+    } finally {
+      if (requestId === liveRequestId.current) {
+        liveRequestInFlight.current = false
+        setLiveTelemetryLoading(false)
+      }
+    }
+  }, [])
 
   useEffect(() => { if (paramPlotId) setPlotId(paramPlotId) }, [paramPlotId])
   useEffect(() => { if (authPlots?.length) setPlots(authPlots) }, [authPlots])
@@ -91,6 +121,26 @@ export default function ScreenS6({ showToast }) {
     fetchDeviceLocation()
     return () => { cancelled = true }
   }, [plotId, plots])
+
+  useEffect(() => {
+    liveRequestId.current += 1
+    liveRequestInFlight.current = false
+    setLiveTelemetry(null)
+    setLiveTelemetryError(null)
+
+    if (!plotId) {
+      setLiveTelemetryLoading(false)
+      return undefined
+    }
+
+    refreshLiveTelemetry()
+    const interval = setInterval(refreshLiveTelemetry, 60_000)
+    return () => {
+      clearInterval(interval)
+      liveRequestId.current += 1
+      liveRequestInFlight.current = false
+    }
+  }, [plotId, refreshLiveTelemetry])
 
   const handleManualRefresh = async () => {
     if (!plotId) return
@@ -148,8 +198,6 @@ export default function ScreenS6({ showToast }) {
     status_color: d.awd.statusColor,
     water_level_data_quality: d.awd.waterLevelDataQuality,
   }
-  const gasForGrid = { ch4_ppm: d.gas.ch4Ppm, co2_ppm: d.gas.co2Ppm, is_supplementary_only: d.gas.isSupplementaryOnly, disclaimer: d.gas.disclaimer }
-  const soilForGrid = { moisture_pct: d.soil.moisturePct, status: d.soil.status }
   const waterChart = (d.chartWater7d || []).map((p) => ({ label: p.label, value: p.value }))
   const gasChartTabs = buildGasChartTabs(d)
   const selectedGasChart = gasChartTabs.find((tab) => tab.key === chartTab)
@@ -283,12 +331,17 @@ export default function ScreenS6({ showToast }) {
                 className="w-full min-h-[44px] flex items-center justify-between text-xs font-extrabold text-primary tracking-[0.06em] my-2 bg-white rounded-[14px] px-4 py-2.5 md:hidden"
                 style={{ boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}
               >
-                <span>เซนเซอร์เสริม</span>
+                <span>ข้อมูลสดจากอุปกรณ์</span>
                 <span className="text-on-surf-var">{sensorExpanded ? '▲' : '▼'}</span>
               </button>
               <div className={sensorExpanded ? '' : 'hidden md:block'}>
-                <div className="hidden md:block text-xs font-extrabold text-primary tracking-[0.06em] mb-2">เซนเซอร์เสริม</div>
-                <SensorGrid gas={gasForGrid} soil={soilForGrid} />
+                <div className="hidden md:block text-xs font-extrabold text-primary tracking-[0.06em] mb-2">ข้อมูลสดจากอุปกรณ์</div>
+                <LiveTelemetryPanel
+                  data={liveTelemetry}
+                  loading={liveTelemetryLoading}
+                  error={liveTelemetryError}
+                  onRefresh={refreshLiveTelemetry}
+                />
               </div>
             </div>
 

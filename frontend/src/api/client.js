@@ -34,6 +34,7 @@ export const getCreditEstimate = (plotId) => request('GET', `/user/plots/${plotI
 export const confirmPlot = (plotId, data) => request('POST', `/user/plots/${plotId}/confirm`, data)
 export const getDashboard = (plotId) => request('GET', `/user/plots/${plotId}/dashboard`)
 export const getAwdCycles = (plotId) => request('GET', `/user/plots/${plotId}/awd-cycles`)
+export const getLiveTelemetry = (plotId) => request('GET', `/user/plots/${plotId}/live-telemetry`)
 // No amount — the forecast only needs WHEN the field stopped drying on its own. `occurredAt` is
 // omitted for "I pumped today" and supplied when confirming a rise the system already detected.
 export const logPumpEvent = (plotId, occurredAt = null) =>
