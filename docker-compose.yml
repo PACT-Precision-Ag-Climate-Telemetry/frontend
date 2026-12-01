@@ -1,0 +1,29 @@
+services:
+  mock-server:
+    build: ./mock-server
+    ports:
+      - "4000:4000"
+    environment:
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-only-secret-change-me-before-exposing-this}
+      BETTER_AUTH_URL: http://localhost:4000
+      CORS_ORIGIN: http://localhost:8080
+    volumes:
+      - pact-data:/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Baked into the bundle; these are URLs the *browser* calls.
+        VITE_API_BASE_URL: http://localhost:4000/v1
+        VITE_AUTH_BASE_URL: http://localhost:4000
+        VITE_SATELLITE_TILE_URL: ${VITE_SATELLITE_TILE_URL:-}
+        VITE_SATELLITE_LABELS_TILE_URL: ${VITE_SATELLITE_LABELS_TILE_URL:-}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    ports:
+      - "8080:80"
+    depends_on:
+      - mock-server
+
+volumes:
+  pact-data:
