@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed.js",
+    "seed:presentation": "node src/seedPresentation.js",
     "simulate": "node scripts/simulate-telemetry.js"
   },
   "keywords": [],

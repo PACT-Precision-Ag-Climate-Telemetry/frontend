@@ -61,8 +61,9 @@ export function AuthProvider({ children }) {
     const { data, error } = await authClient.signUp.email({ email, password, name })
     if (error) throw new Error(error.message || 'สมัครสมาชิกไม่สำเร็จ')
     setUser(data.user)
+    await refreshPlots()
     return data
-  }, [])
+  }, [refreshPlots])
 
   const logout = useCallback(async () => {
     await authClient.signOut()

@@ -95,6 +95,24 @@ and sign up (passwords must be at least 8 characters). You will be taken through
 registration flow. When asked to link a device, pick `device-demo-0002` — the seed deliberately
 leaves it unclaimed for exactly this purpose.
 
+### Importing presentation data for fem@example.com
+
+The local `mock.db` is never copied into a production image. When `fem@example.com` registers in
+production, Better Auth automatically attaches the presentation plots, seasons, and sensor readings
+to the new account. No password or local user ID is copied, and the signup flow loads the plots
+immediately after registration.
+
+If the account was already registered before this version was deployed, run the one-time fallback
+from the Docker Compose project directory:
+
+```bash
+docker compose exec mock-server npm run seed:presentation
+```
+
+The import is safe to rerun and does not create or copy login credentials. It adds two plots, two
+seasons, and 17 telemetry readings; the dashboard computes its credit estimate from the imported
+water-level history and the account's plot data. Other email addresses are not seeded.
+
 ### Granting yourself admin access
 
 There is no UI for promoting a user yet, so edit the database directly:
