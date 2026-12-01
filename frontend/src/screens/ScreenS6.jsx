@@ -288,8 +288,8 @@ export default function ScreenS6({ showToast }) {
               desktop places the map and CH4/CO2/soil sensor row side by side at the same level,
               then the AWD history, then the 7-day chart spanning the full grid width at the
               bottom — per the requested desktop redesign. */}
-          <div className="md:grid md:grid-cols-2 md:gap-3 md:items-start">
-            <div className="md:order-1">
+          <div className="md:grid md:grid-cols-2 md:gap-3 md:items-stretch">
+            <div className="md:order-1 md:flex md:h-full md:min-h-0 md:flex-col">
               {plotDevice && (
                 <>
                   <button
@@ -300,14 +300,16 @@ export default function ScreenS6({ showToast }) {
                     <span>ตำแหน่งแปลงนา</span>
                     <span className="text-on-surf-var">{mapExpanded ? '▲' : '▼'}</span>
                   </button>
-                  <div className={`mb-2.5 ${mapExpanded ? '' : 'hidden md:block'}`}>
+                  <div className={`mb-2.5 md:flex md:min-h-0 md:flex-1 md:flex-col ${mapExpanded ? '' : 'hidden md:flex'}`}>
                     <div className="hidden md:block text-xs font-extrabold text-primary tracking-[0.06em] mb-2">ตำแหน่งแปลงนา</div>
-                    <DeviceMap
-                      devices={[{ ...plotDevice, plotName: d.plotName }]}
-                      height="260px"
-                      zoom={d.boundary ? 16 : 15}
-                      boundaryGeoJson={d.boundary?.geoJson ?? null}
-                    />
+                    <div className="h-[260px] md:min-h-0 md:flex-1">
+                      <DeviceMap
+                        devices={[{ ...plotDevice, plotName: d.plotName }]}
+                        height="100%"
+                        zoom={d.boundary ? 16 : 15}
+                        boundaryGeoJson={d.boundary?.geoJson ?? null}
+                      />
+                    </div>
                     {/* Shown once, under the map, and only while there is nothing drawn. The
                         dashboard is the screen a farmer opens daily, so it is where they will see
                         this — but drawing happens on แปลงของฉัน, and the prompt says so rather

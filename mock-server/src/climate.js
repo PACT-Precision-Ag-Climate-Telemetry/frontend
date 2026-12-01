@@ -148,6 +148,12 @@ export async function computeClimateAnalysis({ device, chartDays }) {
   if (!device || device.latitude == null || device.longitude == null) {
     return { dataAvailable: false }
   }
-  const dailyWeather = await getDailyWeather({ latitude: device.latitude, longitude: device.longitude })
+  const dates = chartDays.map((day) => day.date).filter(Boolean).sort()
+  const dailyWeather = await getDailyWeather({
+    latitude: device.latitude,
+    longitude: device.longitude,
+    startDate: dates[0],
+    endDate: dates[dates.length - 1],
+  })
   return mergeAndAnalyzeClimate(chartDays, pastOnlyWeather(dailyWeather))
 }

@@ -12,9 +12,18 @@ export function buildWeatherUrl(latitude, longitude) {
   )
 }
 
-export async function getDailyWeather({ latitude, longitude }) {
+export function buildHistoricalWeatherUrl(latitude, longitude, startDate, endDate) {
+  return (
+    `https://archive-api.open-meteo.com/v1/archive?latitude=${latitude}&longitude=${longitude}` +
+    `&start_date=${startDate}&end_date=${endDate}` +
+    `&daily=precipitation_sum,temperature_2m_mean&timezone=UTC`
+  )
+}
+
+export async function getDailyWeather({ latitude, longitude, startDate, endDate }) {
   const todayDateStr = new Date().toISOString().slice(0, 10)
-  const cacheKey = `${latitude.toFixed(2)},${longitude.toFixed(2)}:${todayDateStr}`
+  const dateRange = startDate && endDate ? `${startDate}:${endDate}` : 'rolling'
+  const cacheKey = `${latitude.toFixed(2)},${longitude.toFixed(2)}:${dateRange}:${todayDateStr}`
 
   const cached = cache.get(cacheKey)
   if (cached) {
@@ -26,7 +35,9 @@ export async function getDailyWeather({ latitude, longitude }) {
   if (existing) return existing
 
   const promise = (async () => {
-    const url = buildWeatherUrl(latitude, longitude)
+    const url = startDate && endDate
+      ? buildHistoricalWeatherUrl(latitude, longitude, startDate, endDate)
+      : buildWeatherUrl(latitude, longitude)
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
